@@ -20,6 +20,9 @@
     <servlet key="loggedout" name="Keycloak logged out" class="io.github.saginsa.jira.keycloak.LoggedOutServlet">
         <url-pattern>/keycloak/loggedout</url-pattern>
     </servlet>
+    <servlet key="backchannelLogout" name="Keycloak back-channel logout" class="io.github.saginsa.jira.keycloak.BackchannelLogoutServlet">
+        <url-pattern>/keycloak/backchannel-logout</url-pattern>
+    </servlet>
     <servlet key="admin" name="Keycloak SSO settings" class="io.github.saginsa.jira.keycloak.AdminServlet">
         <url-pattern>/keycloak/admin</url-pattern>
     </servlet>

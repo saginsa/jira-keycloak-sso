@@ -26,6 +26,7 @@ Sign in to Jira Server / Data Center and to the Jira Service Management customer
 - **Back to where the user was going**: `os_destination` of the Jira login page and `destination` of the portal.
 - **JSM portal**: customers without Jira application access sign in on the portal as well.
 - **Logout** from Jira also ends the Keycloak session (RP-initiated logout), optional.
+- **Back-channel logout**: when the Keycloak session ends (sign-out elsewhere, an administrator's sign-out), the Jira session ends too.
 - **Who may sign in**: allow / deny rules on ID token claims, for example `groups = contractors`
   or `resource_access.jira.roles = jira-users`.
 - REST API with Basic auth or personal access tokens is not touched.
@@ -41,6 +42,7 @@ Create an OpenID Connect client:
 - Client authentication: **on** (confidential), Standard flow: on, other flows: off.
 - Valid redirect URIs: `https://jira.example.com/*`
 - Valid post logout redirect URIs: `+` (same as redirect URIs).
+- Backchannel logout URL: `https://jira.example.com/plugins/servlet/keycloak/backchannel-logout`, "Backchannel logout session required" on.
 - Optional: a group or role mapper if you want to use them in the sign-in rules.
 
 ## Jira settings
