@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- The sign-in button now looks like a native Jira button: a plain AUI button in its own row under "Log In" on the login page
+  and the dashboard login gadget, next to the submit button on the JSM portal. The "or with a username and password" caption is gone.
+- The dashboard login gadget grows to fit the button instead of cutting it off.
+
 ## 1.0.0
 
 First release.

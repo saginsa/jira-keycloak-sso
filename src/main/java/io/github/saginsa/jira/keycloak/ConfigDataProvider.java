@@ -19,7 +19,6 @@ public class ConfigDataProvider implements WebResourceDataProvider {
         m.put("portal", s.portal);
         m.put("loginPath", Paths.LOGIN);
         m.put("button", s.buttonText.trim().isEmpty() ? Web.t("kcsso.button.default") : s.buttonText.trim());
-        m.put("or", Web.t("kcsso.button.or"));
         String json = JSONObjectUtils.toJSONString(m);
         return writer -> writer.write(json);
     }

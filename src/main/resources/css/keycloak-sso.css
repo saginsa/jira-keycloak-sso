@@ -1,3 +1,4 @@
-.kcsso-box { margin: 16px 0; text-align: center; }
-.kcsso-box .kcsso-button { display: inline-block; min-width: 220px; justify-content: center; text-align: center; }
-.kcsso-box .kcsso-or { margin-top: 12px; color: #6b778c; font-size: 12px; }
+/* Jira form: the row sits under "Log In" like the form's own buttons row. */
+.kcsso-box { padding-top: 0; }
+/* JSM portal: next to the submit button. */
+.kcsso-portal { margin-left: 10px; }

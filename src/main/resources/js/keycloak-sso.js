@@ -43,22 +43,51 @@
         return ctx + cfg.loginPath + '?page=' + encodeURIComponent(page + location.search);
     }
 
-    function makeButton() {
-        var box = document.createElement('div');
-        box.className = 'kcsso-box';
+    function makeLink(className) {
         var a = document.createElement('a');
-        a.className = 'aui-button aui-button-primary kcsso-button';
+        a.className = className + ' kcsso-button';
         a.href = signInUrl();
         a.textContent = cfg.button;
         a.addEventListener('click', function () {
             a.href = signInUrl();
         });
-        var or = document.createElement('div');
-        or.className = 'kcsso-or';
-        or.textContent = cfg.or;
-        box.appendChild(a);
-        box.appendChild(or);
-        return box;
+        return a;
+    }
+
+    /*
+     * Jira login form and login gadget: one more AUI button row at the end of the form, under "Log In"
+     * (the same place and look as other SSO apps use). JSM portal form: a plain button next to its submit button.
+     */
+    function addButton(form) {
+        if (form.querySelector('.buttons-container')) {
+            var row = document.createElement('div');
+            row.className = 'buttons-container form-footer kcsso-box';
+            var buttons = document.createElement('div');
+            buttons.className = 'buttons';
+            buttons.appendChild(makeLink('aui-button'));
+            row.appendChild(buttons);
+            form.appendChild(row);
+            return;
+        }
+        var submit = form.querySelector('button[type="submit"], input[type="submit"]');
+        var link = makeLink('aui-button kcsso-portal');
+        if (submit && submit.parentNode) {
+            submit.parentNode.insertBefore(link, submit.nextSibling);
+        } else {
+            form.appendChild(link);
+        }
+    }
+
+    /* The dashboard login gadget has a fixed height measured before the button was added: grow it. */
+    function fitGadget(form) {
+        var box = form.closest ? form.closest('.gadget-inline') : null;
+        if (!box || box.scrollHeight <= box.clientHeight) {
+            return;
+        }
+        box.style.height = box.scrollHeight + 'px';
+        if (window.jQuery) {
+            jQuery(window).trigger('resize');
+        }
     }
 
     /* Forms with a password field that are login forms (not the WebSudo or a change-password form). */
@@ -89,7 +118,8 @@
         var forms = findLoginForms();
         for (var i = 0; i < forms.length; i++) {
             forms[i].setAttribute('data-kcsso', '1');
-            forms[i].parentNode.insertBefore(makeButton(), forms[i]);
+            addButton(forms[i]);
+            fitGadget(forms[i]);
         }
     }
 
