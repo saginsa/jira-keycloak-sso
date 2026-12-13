@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.saginsa</groupId>
+    <artifactId>jira-keycloak-sso</artifactId>
+    <version>1.0.0</version>
+    <packaging>atlassian-plugin</packaging>
+
+    <name>Keycloak SSO for Jira and Jira Service Management</name>
+    <description>Single sign-on with Keycloak (OpenID Connect) for Jira Server/Data Center 8.13–9.x and the JSM customer portal.</description>
+    <url>https://github.com/saginsa/jira-keycloak-sso</url>
+    <organization>
+        <name>saginsa</name>
+        <url>https://github.com/saginsa</url>
+    </organization>
+    <licenses>
+        <license>
+            <name>Apache License 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+        </license>
+    </licenses>
+
+    <properties>
+        <!-- API we compile against. Only APIs present since Jira 8.13 are used; verified on 8.13, 8.20 and 9.4. -->
+        <jira.version>8.20.30</jira.version>
+        <amps.version>9.13.2</amps.version>
+                <atlassian.plugin.key>${project.groupId}.${project.artifactId}</atlassian.plugin.key>
+        <nimbus.version>9.37.3</nimbus.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+        <maven.compiler.release>8</maven.compiler.release>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.atlassian.jira</groupId>
+            <artifactId>jira-api</artifactId>
+            <version>${jira.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <!-- old javax artifacts that are not in public Maven repositories; Jira provides them at run time -->
+                <exclusion><groupId>jta</groupId><artifactId>jta</artifactId></exclusion>
+                <exclusion><groupId>jndi</groupId><artifactId>jndi</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.atlassian.seraph</groupId>
+            <artifactId>atlassian-seraph</artifactId>
+            <version>4.1.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.atlassian.sal</groupId>
+            <artifactId>sal-api</artifactId>
+            <version>4.2.3</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>3.1.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>1.7.30</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.atlassian.json</groupId>
+            <artifactId>atlassian-json-api</artifactId>
+            <version>0.9</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.atlassian.plugins</groupId>
+            <artifactId>atlassian-plugins-webresource-api</artifactId>
+            <version>4.3.6</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Embedded into the plugin (Jira 8.13 ships its own nimbus 8.x in WEB-INF/lib: we never import it). -->
+        <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>${nimbus.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.atlassian.maven.plugins</groupId>
+                <artifactId>jira-maven-plugin</artifactId>
+                <version>${amps.version}</version>
+                <extensions>true</extensions>
+                <configuration>
+                    <productVersion>${jira.version}</productVersion>
+                    <enableQuickReload>false</enableQuickReload>
+                    <skipAllPrompts>true</skipAllPrompts>
+                    <extractDependencies>false</extractDependencies>
+                    <compressResources>false</compressResources>
+                    <instructions>
+                        <Atlassian-Plugin-Key>${atlassian.plugin.key}</Atlassian-Plugin-Key>
+                        <Export-Package/>
+                        <Private-Package>io.github.saginsa.jira.keycloak.*</Private-Package>
+                        <Import-Package>
+                            !com.nimbusds.*,
+                            com.atlassian.jira.*;resolution:="optional",
+                            com.atlassian.seraph.*,
+                            com.atlassian.sal.api.*,
+                            com.atlassian.plugin.*;resolution:="optional",
+                            com.atlassian.webresource.*;resolution:="optional",
+                            javax.servlet.*,
+                            org.slf4j.*,
+                            org.springframework.osgi.*;resolution:="optional",
+                            org.eclipse.gemini.blueprint.*;resolution:="optional",
+                            *;resolution:="optional"
+                        </Import-Package>
+                        <Spring-Context>*</Spring-Context>
+                    </instructions>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

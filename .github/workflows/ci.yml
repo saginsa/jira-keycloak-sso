@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Build
+        run: mvn -B -s build/settings.xml -DskipTests package
+      - name: Check jar
+        run: |
+          JAR=$(ls target/jira-keycloak-sso-*.jar | grep -v -- -tests.jar)
+          echo "$JAR"
+          # bytecode must stay Java 8 (class version 52) for Jira 8.13
+          unzip -p "$JAR" io/github/saginsa/jira/keycloak/Settings.class | head -c 8 | od -An -tu1 | awk 'NF { v = $8 } END { if (v != 52) { print "class version " v ", expected 52"; exit 1 } }'
+          unzip -l "$JAR" | grep -q atlassian-plugin.xml
+          unzip -l "$JAR" | grep -q 'META-INF/lib/nimbus-jose-jwt-'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jar
+          path: |
+            target/jira-keycloak-sso-*.jar
+            !target/*-tests.jar
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=${GITHUB_REF_NAME#v}
+          POM=$(sed -n 's|^    <version>\(.*\)</version>$|\1|p' pom.xml | head -1)
+          [ "$VER" = "$POM" ] || { echo "tag $VER does not match pom version $POM"; exit 1; }
+          JAR=target/jira-keycloak-sso-$VER.jar
+          sha256sum "$JAR" | sed 's| target/| |' > "$JAR.sha256"
+          awk -v v="## $VER" '$0 ~ "^## " { p = (index($0, v) == 1) ; next } p' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" "$JAR" "$JAR.sha256" --title "$VER" --notes-file notes.md

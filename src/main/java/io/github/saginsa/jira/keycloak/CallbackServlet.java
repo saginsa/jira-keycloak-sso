@@ -1,0 +1,117 @@
+package io.github.saginsa.jira.keycloak;
+
+import com.atlassian.jira.component.ComponentAccessor;
+import com.atlassian.jira.user.ApplicationUser;
+import com.nimbusds.jwt.JWTClaimsSet;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import java.io.IOException;
+import java.util.Map;
+
+/** /plugins/servlet/keycloak/callback — Keycloak sends the user back here with ?code=…&state=… */
+public class CallbackServlet extends HttpServlet {
+
+    private static final Logger log = LoggerFactory.getLogger(CallbackServlet.class);
+    public static final String ID_TOKEN_ATTR = "io.github.saginsa.kcsso.idToken";
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Web.noCache(resp);
+        String ctx = req.getContextPath();
+        Settings s = SettingsStore.load();
+        Pending p = Pending.take(req.getSession(false), req.getParameter("state"));
+        String ret = p == null ? "/" : p.returnPath;
+        if (SettingsStore.emergencyDisabled() || !s.isConfigured()) {
+            resp.sendRedirect(Paths.directLogin(ctx, ret));
+            return;
+        }
+        if (p == null) {
+            if (JiraLogin.isLoggedIn(req)) {
+                resp.sendRedirect(ctx + "/");
+                return;
+            }
+            Web.loginError(req, resp, "/", Web.t("kcsso.error.state"), 400);
+            return;
+        }
+        String error = req.getParameter("error");
+        if (error != null) {
+            String desc = req.getParameter("error_description");
+            log.info("Keycloak returned error {} ({})", error, desc);
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.keycloak", error + (desc == null ? "" : ": " + desc)), 400);
+            return;
+        }
+        String code = req.getParameter("code");
+        if (code == null || code.isEmpty()) {
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.state"), 400);
+            return;
+        }
+
+        String idToken;
+        Map<String, Object> claims;
+        try {
+            Oidc.Metadata md = Oidc.metadata(s.issuerNormalized());
+            Map<String, Object> tokens = Oidc.exchangeCode(md, s, code, Paths.callbackUrl(), p.verifier);
+            idToken = tokens.get("id_token").toString();
+            JWTClaimsSet cs = Oidc.validateIdToken(md, s, idToken, p.nonce);
+            claims = cs.getClaims();
+        } catch (Exception e) {
+            log.warn("Keycloak sign-in failed: {}", e.toString());
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.token", e.getMessage()), 502);
+            return;
+        }
+
+        Object u = claims.get(s.usernameClaim);
+        String username = u == null ? "" : u.toString().trim();
+        if (username.isEmpty()) {
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.noclaim", s.usernameClaim), 403);
+            return;
+        }
+        String denied;
+        try {
+            denied = ClaimRules.check(s, claims);
+        } catch (IllegalArgumentException e) {
+            log.error("Broken sign-in rule: {}", e.getMessage());
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.rules"), 500);
+            return;
+        }
+        if (denied != null) {
+            log.info("Keycloak sign-in of {} refused: {}", username, denied);
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.denied", username), 403);
+            return;
+        }
+        ApplicationUser user = ComponentAccessor.getUserManager().getUserByName(username);
+        if (user == null) {
+            log.info("Keycloak sign-in: no Jira user {}", username);
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.nouser", username), 403);
+            return;
+        }
+        if (!user.isActive()) {
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.inactive", username), 403);
+            return;
+        }
+        boolean ok;
+        try {
+            ok = JiraLogin.establish(req, resp, user, s.rememberMe);
+        } catch (Exception e) {
+            log.error("Could not establish a Jira session for " + username, e);
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.session"), 500);
+            return;
+        }
+        if (!ok) {
+            log.info("Keycloak sign-in: Jira does not allow {} to log in", username);
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.notallowed", username), 403);
+            return;
+        }
+        HttpSession session = req.getSession(true);
+        session.setAttribute(ID_TOKEN_ATTR, idToken);
+        Web.setCookie(req, resp, Web.COOKIE_SKIP, 0);
+        Web.setCookie(req, resp, Web.COOKIE_DIRECT, 0);
+        log.info("Keycloak sign-in: {}", user.getName());
+        resp.sendRedirect(ctx + ret);
+    }
+}

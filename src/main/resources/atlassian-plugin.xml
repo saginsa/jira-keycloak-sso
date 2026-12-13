@@ -1,0 +1,66 @@
+<atlassian-plugin key="${atlassian.plugin.key}" name="${project.name}" plugins-version="2">
+    <plugin-info>
+        <description>${project.description}</description>
+        <version>${project.version}</version>
+        <vendor name="${project.organization.name}" url="${project.organization.url}"/>
+        <param name="configure.url">/plugins/servlet/keycloak/admin</param>
+        <param name="atlassian-data-center-status">compatible</param>
+        <param name="atlassian-data-center-compatible">true</param>
+        <param name="plugin-type">both</param>
+    </plugin-info>
+
+    <resource type="i18n" name="i18n" location="i18n/keycloak-sso"/>
+
+    <servlet key="login" name="Keycloak sign-in" class="io.github.saginsa.jira.keycloak.LoginServlet">
+        <url-pattern>/keycloak/login</url-pattern>
+    </servlet>
+    <servlet key="callback" name="Keycloak callback" class="io.github.saginsa.jira.keycloak.CallbackServlet">
+        <url-pattern>/keycloak/callback</url-pattern>
+    </servlet>
+    <servlet key="loggedout" name="Keycloak logged out" class="io.github.saginsa.jira.keycloak.LoggedOutServlet">
+        <url-pattern>/keycloak/loggedout</url-pattern>
+    </servlet>
+    <servlet key="admin" name="Keycloak SSO settings" class="io.github.saginsa.jira.keycloak.AdminServlet">
+        <url-pattern>/keycloak/admin</url-pattern>
+    </servlet>
+
+    <servlet-filter key="loginPageFilter" name="Keycloak SSO: login pages" class="io.github.saginsa.jira.keycloak.LoginPageFilter"
+                    location="before-login" weight="100">
+        <url-pattern>/login.jsp</url-pattern>
+        <url-pattern>/secure/Dashboard.jspa</url-pattern>
+        <url-pattern>/default.jsp</url-pattern>
+        <url-pattern>/servicedesk/customer/user/login</url-pattern>
+        <url-pattern>/servicedesk/customer/portal/*/user/login</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+    </servlet-filter>
+
+    <servlet-filter key="logoutFilter" name="Keycloak SSO: logout" class="io.github.saginsa.jira.keycloak.LogoutFilter"
+                    location="before-login" weight="100">
+        <url-pattern>/logout</url-pattern>
+        <url-pattern>/servicedesk/customer/user/logout</url-pattern>
+        <url-pattern>/servicedesk/customer/portal/*/user/logout</url-pattern>
+        <url-pattern>/secure/Logout!default.jspa</url-pattern>
+        <url-pattern>/secure/Logout.jspa</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+    </servlet-filter>
+
+    <!-- JSM: let portal customers (no Jira application access) reach the sign-in addresses. Ignored without JSM. -->
+    <customercontext key="customerContext" path="/plugins/servlet/keycloak/">
+        <uri regex=".*"/>
+    </customercontext>
+
+    <web-resource key="button" name="Keycloak sign-in button">
+        <dependency>com.atlassian.auiplugin:ajs</dependency>
+        <resource type="download" name="keycloak-sso.js" location="js/keycloak-sso.js"/>
+        <resource type="download" name="keycloak-sso.css" location="css/keycloak-sso.css"/>
+        <data key="config" class="io.github.saginsa.jira.keycloak.ConfigDataProvider"/>
+        <context>atl.general</context>
+        <context>customerportal</context>
+    </web-resource>
+
+    <web-item key="keycloak-sso-admin" name="Keycloak SSO settings link" section="top_system_section/security_section" weight="155">
+        <label key="kcsso.admin.title"/>
+        <link linkId="keycloak-sso-admin">/plugins/servlet/keycloak/admin</link>
+        <condition class="io.github.saginsa.jira.keycloak.SysAdminCondition"/>
+    </web-item>
+</atlassian-plugin>

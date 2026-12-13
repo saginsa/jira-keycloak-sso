@@ -1,0 +1,16 @@
+<settings>
+  <profiles>
+    <profile>
+      <id>atlassian</id>
+      <repositories>
+        <repository><id>central</id><url>https://repo.maven.apache.org/maven2</url></repository>
+        <repository><id>atlassian-external</id><url>https://maven.artifacts.atlassian.com/</url></repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository><id>central</id><url>https://repo.maven.apache.org/maven2</url></pluginRepository>
+        <pluginRepository><id>atlassian-external</id><url>https://maven.artifacts.atlassian.com/</url></pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles><activeProfile>atlassian</activeProfile></activeProfiles>
+</settings>

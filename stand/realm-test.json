@@ -1,0 +1,166 @@
+{
+ "realm": "test",
+ "enabled": true,
+ "sslRequired": "none",
+ "accessTokenLifespan": 300,
+ "ssoSessionIdleTimeout": 1800,
+ "ssoSessionMaxLifespan": 36000,
+ "groups": [
+  {
+   "name": "staff"
+  },
+  {
+   "name": "customers"
+  },
+  {
+   "name": "contractors"
+  }
+ ],
+ "clients": [
+  {
+   "clientId": "jira",
+   "enabled": true,
+   "protocol": "openid-connect",
+   "publicClient": false,
+   "secret": "local-test-secret",
+   "standardFlowEnabled": true,
+   "directAccessGrantsEnabled": false,
+   "redirectUris": [
+    "http://localhost:18013/*",
+    "http://localhost:18020/*",
+    "http://localhost:18094/*"
+   ],
+   "webOrigins": [
+    "+"
+   ],
+   "attributes": {
+    "post.logout.redirect.uris": "+",
+    "pkce.code.challenge.method": "S256"
+   },
+   "protocolMappers": [
+    {
+     "name": "groups",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-group-membership-mapper",
+     "config": {
+      "claim.name": "groups",
+      "full.path": "false",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    }
+   ]
+  }
+ ],
+ "users": [
+  {
+   "username": "alice",
+   "enabled": true,
+   "emailVerified": true,
+   "firstName": "Alice",
+   "lastName": "Agent",
+   "email": "alice@example.test",
+   "groups": [
+    "staff"
+   ],
+   "credentials": [
+    {
+     "type": "password",
+     "value": "Passw0rd!",
+     "temporary": false
+    }
+   ]
+  },
+  {
+   "username": "bob",
+   "enabled": true,
+   "emailVerified": true,
+   "firstName": "Bob",
+   "lastName": "Customer",
+   "email": "bob@example.test",
+   "groups": [
+    "customers"
+   ],
+   "credentials": [
+    {
+     "type": "password",
+     "value": "Passw0rd!",
+     "temporary": false
+    }
+   ]
+  },
+  {
+   "username": "carol",
+   "enabled": true,
+   "emailVerified": true,
+   "firstName": "Carol",
+   "lastName": "Disabled",
+   "email": "carol@example.test",
+   "groups": [
+    "staff"
+   ],
+   "credentials": [
+    {
+     "type": "password",
+     "value": "Passw0rd!",
+     "temporary": false
+    }
+   ]
+  },
+  {
+   "username": "dave",
+   "enabled": true,
+   "emailVerified": true,
+   "firstName": "Dave",
+   "lastName": "Nojira",
+   "email": "dave@example.test",
+   "groups": [
+    "staff"
+   ],
+   "credentials": [
+    {
+     "type": "password",
+     "value": "Passw0rd!",
+     "temporary": false
+    }
+   ]
+  },
+  {
+   "username": "eve",
+   "enabled": true,
+   "emailVerified": true,
+   "firstName": "Eve",
+   "lastName": "Contractor",
+   "email": "eve@example.test",
+   "groups": [
+    "contractors"
+   ],
+   "credentials": [
+    {
+     "type": "password",
+     "value": "Passw0rd!",
+     "temporary": false
+    }
+   ]
+  },
+  {
+   "username": "admin",
+   "enabled": true,
+   "emailVerified": true,
+   "firstName": "Jira",
+   "lastName": "Admin",
+   "email": "admin@example.test",
+   "groups": [
+    "staff"
+   ],
+   "credentials": [
+    {
+     "type": "password",
+     "value": "Passw0rd!",
+     "temporary": false
+    }
+   ]
+  }
+ ]
+}

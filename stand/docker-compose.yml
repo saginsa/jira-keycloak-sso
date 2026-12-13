@@ -1,0 +1,51 @@
+# Test stand: Keycloak with a test realm + Jira Service Management (Jira 8.13 / 8.20 / 9.4), one Jira at a time:
+#   docker compose up -d keycloak jira813      (or jira820 / jira94)
+# Keycloak is reachable as http://kc.local:18180 both from Jira containers (extra_hosts) and from the host
+# (scripts map kc.local to 127.0.0.1 themselves; a browser needs --host-resolver-rules="MAP kc.local 127.0.0.1").
+name: kcsso
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: http://kc.local:18180
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./realm-test.json:/opt/keycloak/data/import/realm-test.json:ro
+    ports:
+      - "127.0.0.1:18180:8080"
+
+  jira813:
+    image: atlassian/jira-servicemanagement:4.13.27
+    profiles: ["jira813"]
+    environment: &jiraenv
+      JVM_MINIMUM_MEMORY: 1024m
+      JVM_MAXIMUM_MEMORY: 2048m
+      ATL_TOMCAT_CONTEXTPATH: ""
+      # Jira 9 turns off plugin upload through UPM by default
+      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true"
+    extra_hosts: ["kc.local:host-gateway"]
+    volumes: ["jira813:/var/atlassian/application-data/jira"]
+    ports: ["127.0.0.1:18013:8080"]
+
+  jira820:
+    image: atlassian/jira-servicemanagement:4.20.30
+    profiles: ["jira820"]
+    environment: *jiraenv
+    extra_hosts: ["kc.local:host-gateway"]
+    volumes: ["jira820:/var/atlassian/application-data/jira"]
+    ports: ["127.0.0.1:18020:8080"]
+
+  jira94:
+    image: atlassian/jira-servicemanagement:5.4.30
+    profiles: ["jira94"]
+    environment: *jiraenv
+    extra_hosts: ["kc.local:host-gateway"]
+    volumes: ["jira94:/var/atlassian/application-data/jira"]
+    ports: ["127.0.0.1:18094:8080"]
+
+volumes:
+  jira813:
+  jira820:
+  jira94:

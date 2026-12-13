@@ -1,0 +1,99 @@
+# Keycloak SSO for Jira and Jira Service Management
+
+Sign in to Jira Server / Data Center and to the Jira Service Management customer portal with Keycloak
+(OpenID Connect, authorization code flow with PKCE).
+
+*Русская версия — [README.ru.md](README.ru.md).*
+
+| Jira | Jira Service Management | Java | Tested |
+|---|---|---|---|
+| 8.13 | 4.13 | 8 | yes |
+| 8.20 | 4.20 | 11 | yes |
+| 9.4 | 5.4 | 11 / 17 | yes |
+
+## What it does
+
+- **Three modes**, switchable at any time:
+  - **Off** — the standard Jira login form only;
+  - **Button** — a "Sign in with Keycloak" button above the standard form (Jira login page, dashboard login gadget, JSM portal);
+  - **Automatic redirect** — the login page goes straight to Keycloak.
+- **The standard form is always reachable**: add `?direct=1` to the login address
+  (`/login.jsp?direct=1`, `/servicedesk/customer/user/login?direct=1`); it stays for 15 minutes.
+  After a failed Keycloak sign-in the standard form is shown once, so there is no redirect loop.
+- **After sign-in Jira has its own ordinary session.** The plugin does not poll Keycloak, does not use hidden
+  iframes and does not log people out when a token expires: the session lives by Jira's rules
+  (session timeout, optional "Remember me" cookie).
+- **Back to where the user was going**: `os_destination` of the Jira login page and `destination` of the portal.
+- **JSM portal**: customers without Jira application access sign in on the portal as well.
+- **Logout** from Jira also ends the Keycloak session (RP-initiated logout), optional.
+- **Who may sign in**: allow / deny rules on ID token claims, for example `groups = contractors`
+  or `resource_access.jira.roles = jira-users`.
+- REST API with Basic auth or personal access tokens is not touched.
+- Users are not created: the Keycloak user name (claim `preferred_username` by default) must already exist
+  in Jira (usually both come from the same LDAP / Active Directory).
+- **Emergency switch** that needs no login: JVM option `-Dkeycloak.sso.disabled=true`
+  or an empty file `keycloak-sso.disabled` in the Jira home directory.
+
+## Keycloak client
+
+Create an OpenID Connect client:
+
+- Client authentication: **on** (confidential), Standard flow: on, other flows: off.
+- Valid redirect URIs: `https://jira.example.com/*`
+- Valid post logout redirect URIs: `+` (same as redirect URIs).
+- Optional: a group or role mapper if you want to use them in the sign-in rules.
+
+## Jira settings
+
+*Administration → System → Security → Keycloak SSO* (`/plugins/servlet/keycloak/admin`):
+
+| Field | Example |
+|---|---|
+| Realm URL (issuer) | `https://sso.example.com/realms/example` |
+| Client ID / secret | from the Keycloak client |
+| Claim with the Jira username | `preferred_username` |
+
+Save with mode **Off** first and test the sign-in in a private window:
+`https://jira.example.com/plugins/servlet/keycloak/login` works in any mode once the plugin is configured.
+Then switch to **Button** or **Automatic redirect**.
+
+## Data Center
+
+Settings are stored in the database and shared by all nodes. A sign-in in progress is kept in the HTTP session,
+so the load balancer must use sticky sessions (Jira Data Center requires them anyway).
+
+## Build
+
+```
+mvn -s build/settings.xml package          # JDK 11 or 17; the bytecode targets Java 8
+```
+
+`build/mvn.sh` does the same and can go through a SOCKS proxy (`SOCKS=host:port build/mvn.sh`).
+The jar is `target/jira-keycloak-sso-<version>.jar`; install it with *Manage apps → Upload app*. On Jira 9 upload is turned off by default: start Jira once with `-Dupm.plugin.upload.enabled=true`, or put the jar into `<jira-home>/plugins/installed-plugins` and restart.
+
+## Test stand
+
+`stand/` holds a docker compose file with a Keycloak test realm and Jira Service Management 8.13 / 8.20 / 9.4,
+a script that walks through the Jira setup wizard (`setup_jira.py`, needs a
+[timebomb test license](https://developer.atlassian.com/platform/marketplace/timebomb-licenses-for-testing-server-apps/)),
+`install.sh` and the end-to-end checks `e2e.py` (34 checks: modes, return paths, portal customers, refusals,
+`?direct=1`, password and REST logins, logout).
+
+```
+cd stand
+docker compose up -d keycloak jira813
+python3 setup_jira.py http://localhost:18013 license.txt
+./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.0.jar
+python3 e2e.py http://localhost:18013
+```
+
+## How a user is logged in
+
+After the ID token is verified (signature from the realm's JWKS, issuer, audience, expiry, nonce), the plugin
+calls Seraph's `authoriseUserAndEstablishSession` — the same method the login form uses after the password check.
+So Jira's own rules apply (deactivated users, application access, session id change on login), and no changes to
+`seraph-config.xml` or other Jira files are needed.
+
+## License
+
+Apache License 2.0.
