@@ -3,7 +3,7 @@
 
     python3 backchannel.py http://localhost:18094
 
-Points the stand client "jira" at the plugin's back-channel address, signs alice and carol in, then
+Points the stand client "jira" at the plugin's back-channel address, signs alice and bob in, then
 checks that forged or unsuitable logout tokens are refused and that an administrator's sign-out of alice's
 Keycloak session ends her Jira session (and only hers).
 """
@@ -56,15 +56,15 @@ client = kc("GET", "/clients?clientId=jira")[0]
 client.setdefault("attributes", {}).update({"backchannel.logout.url": URL, "backchannel.logout.session.required": "true"})
 kc("PUT", "/clients/" + client["id"], client)
 
-for u in ("alice", "carol"):
+for u in ("alice", "bob"):
     uid, _ = sid_of(u)
     kc("POST", "/users/%s/logout" % uid)
 alice, _, _, _, _ = sign_in("/login.jsp", "alice")
-carol, _, _, _, _ = sign_in("/login.jsp", "carol")
-check("alice and carol signed in", alice.myself() == "alice" and carol.myself() == "carol")
+bob, _, _, _, _ = sign_in("/servicedesk/customer/portal/1", "bob")
+check("alice and bob signed in", alice.myself() == "alice" and bob.myself() == "bob")
 uid, sessions = sid_of("alice")
 sid = sessions[0]["id"] if sessions else ""
-check("alice has a Keycloak session", bool(sid), sessions)
+check("alice has exactly one Keycloak session", len(sessions) == 1, sessions)
 
 now = int(time.time())
 claims = {"iss": ISSUER, "aud": "jira", "iat": now, "exp": now + 60, "jti": "x", "sub": uid, "sid": sid,
@@ -81,7 +81,7 @@ for _ in range(20):
         break
     time.sleep(0.5)
 check("administrator's sign-out in Keycloak ends alice's Jira session", alice.myself() is None)
-check("carol's Jira session is untouched", carol.myself() == "carol")
+check("bob's Jira session is untouched", bob.myself() == "bob")
 
 b, _, url, _, kcform = sign_in("/login.jsp", "alice")
 check("alice can sign in again", b.myself() == "alice", url)
