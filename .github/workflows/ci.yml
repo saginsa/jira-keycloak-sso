@@ -29,7 +29,7 @@ jobs:
           unzip -p "$JAR" io/github/saginsa/jira/keycloak/Settings.class | head -c 8 | od -An -tu1 | awk 'NF { v = $8 } END { if (v != 52) { print "class version " v ", expected 52"; exit 1 } }'
           unzip -l "$JAR" | grep -q atlassian-plugin.xml
           unzip -l "$JAR" | grep -q 'META-INF/lib/nimbus-jose-jwt-'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: jar
           path: |
