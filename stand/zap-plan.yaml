@@ -1,0 +1,55 @@
+env:
+  contexts:
+    - name: kcsso
+      urls:
+        - "@TARGET@/plugins/servlet/keycloak/"
+      includePaths:
+        - "@TARGET@/plugins/servlet/keycloak/.*"
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: replacer
+    rules:
+      - description: admin session for the settings page
+        url: ".*/plugins/servlet/keycloak/admin.*"
+        matchType: req_header
+        matchString: Cookie
+        matchRegex: false
+        replacementString: "@COOKIE@"
+  - type: requestor
+    requests:
+      - url: "@TARGET@/plugins/servlet/keycloak/login?return=/browse/SUP-1"
+      - url: "@TARGET@/plugins/servlet/keycloak/login?page=/login.jsp%3Fos_destination%3D%252Fbrowse%252FSUP-1"
+      - url: "@TARGET@/plugins/servlet/keycloak/callback?state=abc&code=def"
+      - url: "@TARGET@/plugins/servlet/keycloak/callback?state=abc&error=access_denied&error_description=denied"
+      - url: "@TARGET@/plugins/servlet/keycloak/loggedout?portal=1"
+      - url: "@TARGET@/plugins/servlet/keycloak/admin"
+  - type: spider
+    parameters:
+      context: kcsso
+      maxDuration: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: kcsso
+      maxScanDurationInMins: 30
+      threadPerHost: 3
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: medium
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-md
+      reportDir: /zap/wrk
+      reportFile: zap-report
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-report

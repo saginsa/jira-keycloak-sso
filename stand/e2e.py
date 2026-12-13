@@ -4,122 +4,14 @@
     python3 e2e.py http://localhost:18013
 
 Acts like a browser: cookies, redirects one by one, the Keycloak login form. Prints PASS/FAIL per check.
+Attack checks are in attack.py.
 """
-import html
-import http.cookiejar
-import json
-import re
-import socket
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 
-BASE = sys.argv[1].rstrip("/")
-ISSUER = "http://kc.local:18180/realms/test"
-PASSWORD = "Passw0rd!"
+import standlib
 
-_orig = socket.getaddrinfo
-
-
-def _gai(host, *a, **k):
-    return _orig("127.0.0.1" if host == "kc.local" else host, *a, **k)
-
-
-socket.getaddrinfo = _gai
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
-        return None
-
-
-class Browser:
-    def __init__(self):
-        self.jar = http.cookiejar.CookieJar()
-        self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
-        self.trail = []
-
-    def one(self, url, data=None, headers=None):
-        if url.startswith("/"):
-            url = BASE + url
-        body = urllib.parse.urlencode(data).encode() if data is not None else None
-        r = urllib.request.Request(url, data=body, headers=dict(headers or {}, **{"User-Agent": "kcsso-e2e"}))
-        try:
-            resp = self.op.open(r, timeout=120)
-            return resp.status, resp.headers, resp.read().decode("utf-8", "replace"), url
-        except urllib.error.HTTPError as e:
-            return e.code, e.headers, e.read().decode("utf-8", "replace"), url
-
-    def go(self, url, data=None, headers=None, limit=15):
-        """Follows redirects; returns (status, final url, body)."""
-        self.trail = []
-        for _ in range(limit):
-            code, hdrs, body, url = self.one(url, data, headers)
-            self.trail.append((code, url))
-            if code in (301, 302, 303, 307) and hdrs.get("Location"):
-                url = urllib.parse.urljoin(url, hdrs["Location"])
-                data = None
-                continue
-            return code, url, body
-        raise RuntimeError("too many redirects: %s" % self.trail)
-
-    def keycloak_login(self, page, user):
-        m = re.search(r'<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"', page)
-        if not m:
-            raise RuntimeError("no Keycloak login form")
-        return self.go(html.unescape(m.group(1)), {"username": user, "password": PASSWORD, "credentialId": ""})
-
-    def myself(self):
-        code, _, body, _ = self.one("/rest/api/2/myself", headers={"Accept": "application/json"})
-        return json.loads(body).get("name") if code == 200 else None
-
-
-results = []
-
-
-def check(name, ok, detail=""):
-    results.append(ok)
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else "  -> " + str(detail)[:400]))
-
-
-def configure(**kw):
-    b = Browser()
-    code, url, page = b.go("/login.jsp?direct=1")
-    b.go("/login.jsp", {"os_username": "admin", "os_password": "admin", "os_destination": "", "login": "Log In"})
-    code, url, page = b.go("/plugins/servlet/keycloak/admin")
-    if "WebSudo" in url or "webSudoPassword" in page:
-        tok = re.search(r'name="atl_token"[^>]*?value="([^"]+)"', page)
-        b.go("/secure/admin/WebSudoAuthenticate.jspa",
-             {"webSudoPassword": "admin", "webSudoDestination": "/plugins/servlet/keycloak/admin",
-              "webSudoIsPost": "false", "atl_token": tok.group(1) if tok else ""})
-        code, url, page = b.go("/plugins/servlet/keycloak/admin")
-    tok = re.search(r'name="atl_token"[^>]*?value="([^"]+)"', page)
-    if not tok:
-        raise RuntimeError("admin page not reachable: %s %s" % (code, url))
-    data = {"atl_token": tok.group(1), "mode": "AUTO", "issuer": ISSUER, "clientId": "jira",
-            "clientSecret": "local-test-secret", "scopes": "openid profile email", "usernameClaim": "preferred_username",
-            "buttonText": "", "portal": "1", "autoOnDashboard": "1", "keycloakLogout": "1",
-            "allowRules": "", "denyRules": "groups = contractors"}
-    data.update({k: v for k, v in kw.items() if v is not None})
-    for k in [k for k, v in kw.items() if v is None]:
-        data.pop(k, None)
-    code, url, page = b.go("/plugins/servlet/keycloak/admin", data)
-    saved = "aui-message-success" in page
-    if not saved:
-        err = re.search(r'aui-message-error"><p>(.*?)</p>', page)
-        raise RuntimeError("settings not saved: %s" % (err.group(1) if err else code))
-    return b
-
-
-def sign_in(path, user):
-    b = Browser()
-    code, url, page = b.go(path)
-    if not url.startswith(ISSUER):
-        return b, code, url, page, False
-    code, url, page = b.keycloak_login(page, user)
-    return b, code, url, page, True
-
+standlib.BASE = sys.argv[1].rstrip("/")
+from standlib import *  # noqa: E402,F401,F403
 
 print("== Jira", BASE)
 configure()

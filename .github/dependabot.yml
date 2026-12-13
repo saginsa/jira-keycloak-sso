@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    # Jira, Seraph, SAL and friends are "provided" by Jira itself: their version must match the oldest supported Jira.
+    ignore:
+      - dependency-name: "com.atlassian.*"
+      - dependency-name: "javax.servlet:*"
+      - dependency-name: "org.slf4j:*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

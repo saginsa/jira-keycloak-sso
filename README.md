@@ -87,6 +87,20 @@ python3 setup_jira.py http://localhost:18013 license.txt
 python3 e2e.py http://localhost:18013
 ```
 
+Attack checks (73): `attack.py` with `evil_idp.py`, a forged identity provider that hands out unsigned, wrongly
+signed, foreign, expired and replayed ID tokens; plus open redirects, header injection, login CSRF, code reuse,
+session fixation, XSS and the settings page. `zap.sh` runs an OWASP ZAP scan of the plugin's pages.
+
+```
+python3 evil_idp.py &
+python3 attack.py http://localhost:18013
+./zap.sh http://localhost:18013
+```
+
+## Security
+
+See [SECURITY.md](SECURITY.md): how to report a vulnerability and what is checked on every push and before a release.
+
 ## How a user is logged in
 
 After the ID token is verified (signature from the realm's JWKS, issuer, audience, expiry, nonce), the plugin

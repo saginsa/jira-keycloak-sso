@@ -2,3 +2,4 @@ target/
 *.iml
 .idea/
 stand/license-*.txt
+stand/zap-out/
