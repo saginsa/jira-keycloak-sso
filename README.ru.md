@@ -24,6 +24,7 @@
 - **Возврат туда, куда шёл пользователь**: `os_destination` страницы входа Jira и `destination` портала.
 - **Портал JSM**: клиенты без доступа к Jira тоже входят через Keycloak.
 - **Выход** из Jira завершает и сессию Keycloak (RP-initiated logout), по желанию.
+- **Выход по сигналу Keycloak** (back-channel logout): завершилась сессия Keycloak (выход в другом приложении, администратор) — завершается и сессия Jira.
 - **Кого пускать**: правила «пускать / не пускать» по claims ID-токена, например `groups = contractors`
   или `resource_access.jira.roles = jira-users`.
 - REST API с Basic или персональными токенами не затрагивается.
@@ -39,6 +40,7 @@ OpenID Connect-клиент:
 - Client authentication: **вкл.** (конфиденциальный), Standard flow: вкл., остальные потоки — выкл.
 - Valid redirect URIs: `https://jira.example.com/*`
 - Valid post logout redirect URIs: `+` (как redirect URIs).
+- Backchannel logout URL: `https://jira.example.com/plugins/servlet/keycloak/backchannel-logout`, «Backchannel logout session required» включено.
 - По желанию — маппер групп или ролей, если они нужны в правилах входа.
 
 ## Настройка в Jira

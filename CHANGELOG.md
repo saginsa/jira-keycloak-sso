@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+- Back-channel logout: when a Keycloak session ends (sign-out in another application or in the account console,
+  an administrator's "Sign out"), Keycloak notifies Jira and the Jira session opened with it ends too.
+  Set "Backchannel logout URL" of the client to `<Jira base URL>/plugins/servlet/keycloak/backchannel-logout`
+  (shown on the plugin's settings page). Sessions that expire in Keycloak on their own do not end the Jira session.
+- A plugin update no longer breaks sign-ins already started in users' sessions (HTTP 500 until the session ended):
+  the session now holds only plain strings, not plugin classes.
+
 ## 1.0.2
 
 - nimbus-jose-jwt 9.37.4: fixes CVE-2025-53864 (denial of service through a deeply nested JSON in a token).

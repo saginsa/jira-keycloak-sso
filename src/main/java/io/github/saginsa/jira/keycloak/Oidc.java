@@ -1,8 +1,10 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
@@ -193,6 +195,36 @@ public final class Oidc {
                 new JWTClaimsSet.Builder().issuer(md.issuer).claim("nonce", nonce).build(),
                 new HashSet<>(Arrays.asList("sub", "exp", "iat"))));
         return p.process(idToken, null);
+    }
+
+    static final String BACKCHANNEL_EVENT = "http://schemas.openid.net/event/backchannel-logout";
+
+    /**
+     * Validates a back-channel logout token: signature by the provider's keys, issuer, audience, iat, the logout
+     * event, sid or sub, and no nonce (so an ID token cannot be replayed as a logout token).
+     */
+    public static JWTClaimsSet validateLogoutToken(Metadata md, Settings s, String token) throws Exception {
+        DefaultJWTProcessor<SecurityContext> p = new DefaultJWTProcessor<>();
+        p.setJWSTypeVerifier(new DefaultJOSEObjectTypeVerifier<>(
+                JOSEObjectType.JWT, new JOSEObjectType("Logout"), new JOSEObjectType("logout+jwt"), null));
+        p.setJWSKeySelector(new JWSVerificationKeySelector<>(new HashSet<>(Arrays.asList(
+                JWSAlgorithm.RS256, JWSAlgorithm.RS384, JWSAlgorithm.RS512,
+                JWSAlgorithm.PS256, JWSAlgorithm.PS384, JWSAlgorithm.PS512,
+                JWSAlgorithm.ES256, JWSAlgorithm.ES384, JWSAlgorithm.ES512)), md.keys));
+        p.setJWTClaimsSetVerifier(new DefaultJWTClaimsVerifier<SecurityContext>(
+                new HashSet<>(Arrays.asList(s.clientId)),
+                new JWTClaimsSet.Builder().issuer(md.issuer).build(),
+                new HashSet<>(Arrays.asList("iat", "events")),
+                new HashSet<>(Arrays.asList("nonce"))));
+        JWTClaimsSet cs = p.process(token, null);
+        Object events = cs.getClaim("events");
+        if (!(events instanceof Map) || !((Map<?, ?>) events).containsKey(BACKCHANNEL_EVENT)) {
+            throw new IllegalArgumentException("not a back-channel logout token");
+        }
+        if (cs.getClaim("sid") == null && cs.getSubject() == null) {
+            throw new IllegalArgumentException("logout token without sid and sub");
+        }
+        return cs;
     }
 
     static String get(String url) throws IOException {

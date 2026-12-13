@@ -173,6 +173,7 @@ public class AdminServlet extends HttpServlet {
         b.append("<h3>").append(Web.esc(Web.t("kcsso.admin.info"))).append("</h3><table class=\"aui\"><tbody>");
         row(b, Web.t("kcsso.admin.info.redirect"), base + "/*");
         row(b, Web.t("kcsso.admin.info.callback"), base + Paths.CALLBACK);
+        row(b, Web.t("kcsso.admin.info.backchannel"), base + Paths.BACKCHANNEL_LOGOUT);
         row(b, Web.t("kcsso.admin.info.direct"), base + "/login.jsp?direct=1");
         row(b, Web.t("kcsso.admin.info.directPortal"), base + "/servicedesk/customer/user/login?direct=1");
         row(b, Web.t("kcsso.admin.info.test"), base + Paths.LOGIN);

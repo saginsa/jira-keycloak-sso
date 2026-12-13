@@ -109,9 +109,14 @@ public class CallbackServlet extends HttpServlet {
         }
         HttpSession session = req.getSession(true);
         session.setAttribute(ID_TOKEN_ATTR, idToken);
+        Sessions.register(str(claims.get("sid")), str(claims.get("sub")), session);
         Web.setCookie(req, resp, Web.COOKIE_SKIP, 0);
         Web.setCookie(req, resp, Web.COOKIE_DIRECT, 0);
         log.info("Keycloak sign-in: {}", user.getName());
         resp.sendRedirect(ctx + ret);
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : o.toString();
     }
 }

@@ -17,6 +17,7 @@ public final class Paths {
     public static final String SERVLET = "/plugins/servlet/keycloak";
     public static final String LOGIN = SERVLET + "/login";
     public static final String CALLBACK = SERVLET + "/callback";
+    public static final String BACKCHANNEL_LOGOUT = SERVLET + "/backchannel-logout";
     public static final String ADMIN = SERVLET + "/admin";
     public static final String LOGGED_OUT = SERVLET + "/loggedout";
     public static final String PORTAL_PREFIX = "/servicedesk/customer/";
