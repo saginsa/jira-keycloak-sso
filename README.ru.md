@@ -40,7 +40,7 @@ OpenID Connect-клиент:
 - Client authentication: **вкл.** (конфиденциальный), Standard flow: вкл., остальные потоки — выкл.
 - Valid redirect URIs: `https://jira.example.com/*`
 - Valid post logout redirect URIs: `+` (как redirect URIs).
-- Backchannel logout URL: `https://jira.example.com/plugins/servlet/keycloak/backchannel-logout`, «Backchannel logout session required» включено.
+- Backchannel logout URL: `https://jira.example.com/plugins/servlet/keycloak/backchannel-logout`, «Backchannel logout session required» включено, «Front channel logout» выключено (иначе выход, сделанный в браузере, Keycloak в Jira не передаёт).
 - По желанию — маппер групп или ролей, если они нужны в правилах входа.
 
 ## Настройка в Jira

@@ -42,7 +42,7 @@ Create an OpenID Connect client:
 - Client authentication: **on** (confidential), Standard flow: on, other flows: off.
 - Valid redirect URIs: `https://jira.example.com/*`
 - Valid post logout redirect URIs: `+` (same as redirect URIs).
-- Backchannel logout URL: `https://jira.example.com/plugins/servlet/keycloak/backchannel-logout`, "Backchannel logout session required" on.
+- Backchannel logout URL: `https://jira.example.com/plugins/servlet/keycloak/backchannel-logout`, "Backchannel logout session required" on, "Front channel logout" off (with it on, Keycloak skips back-channel calls for sign-outs made in the browser).
 - Optional: a group or role mapper if you want to use them in the sign-in rules.
 
 ## Jira settings

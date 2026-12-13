@@ -8,6 +8,8 @@ checks that forged or unsuitable logout tokens are refused and that an administr
 Keycloak session ends her Jira session (and only hers).
 """
 import base64
+import html
+import re
 import json
 import sys
 import time
@@ -54,6 +56,8 @@ print("== Jira", BASE)
 configure()
 client = kc("GET", "/clients?clientId=jira")[0]
 client.setdefault("attributes", {}).update({"backchannel.logout.url": URL, "backchannel.logout.session.required": "true"})
+# with front-channel logout on, Keycloak does not send back-channel calls for sign-outs made in the browser
+client["frontchannelLogout"] = False
 kc("PUT", "/clients/" + client["id"], client)
 
 for u in ("alice", "bob"):
@@ -85,5 +89,15 @@ check("bob's Jira session is untouched", bob.myself() == "bob")
 
 b, _, url, _, kcform = sign_in("/login.jsp", "alice")
 check("alice can sign in again", b.myself() == "alice", url)
+
+# alice signs out of Keycloak herself (account console, another application): her Jira session ends too
+code, url, page = b.go(ISSUER + "/protocol/openid-connect/logout")
+act = urllib.parse.urljoin(url, html.unescape(re.search(r'<form[^>]*action="([^"]+)"', page).group(1)))
+b.go(act, {"session_code": re.search(r'name="session_code" value="([^"]+)"', page).group(1), "confirmLogout": "Logout"})
+for _ in range(20):
+    if b.myself() is None:
+        break
+    time.sleep(0.5)
+check("alice's own sign-out in Keycloak ends her Jira session", b.myself() is None)
 
 sys.exit(0 if all(results) else 1)
