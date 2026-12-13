@@ -9,6 +9,9 @@ updates:
       - dependency-name: "com.atlassian.*"
       - dependency-name: "javax.servlet:*"
       - dependency-name: "org.slf4j:*"
+      # nimbus-jose-jwt 10 is a new major line; stay on 9.x patches until it is tested on Jira 8.13 / Java 8
+      - dependency-name: "com.nimbusds:nimbus-jose-jwt"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- nimbus-jose-jwt 9.37.4: fixes CVE-2025-53864 (denial of service through a deeply nested JSON in a token).
+- Text from requests and tokens is cleaned of line breaks before it goes to the Jira log (no forged log lines).
+
 ## 1.0.1
 
 - The sign-in button now looks like a native Jira button: a plain AUI button in its own row under "Log In" on the login page

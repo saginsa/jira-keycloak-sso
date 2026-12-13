@@ -36,7 +36,7 @@ public class LoginServlet extends HttpServlet {
         try {
             md = Oidc.metadata(s.issuerNormalized());
         } catch (IOException e) {
-            log.warn("Keycloak is not reachable: {}", e.toString());
+            log.warn("Keycloak is not reachable: {}", Web.logSafe(e));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.unreachable"), 503);
             return;
         }

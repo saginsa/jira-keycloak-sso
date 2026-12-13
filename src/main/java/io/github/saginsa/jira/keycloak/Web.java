@@ -64,6 +64,20 @@ public final class Web {
         resp.addCookie(c);
     }
 
+    /** Text from a request or a token, made safe for one log line: no line breaks or control characters, at most 300 chars. */
+    public static String logSafe(Object o) {
+        if (o == null) {
+            return "null";
+        }
+        String v = o.toString();
+        StringBuilder b = new StringBuilder(Math.min(v.length(), 300));
+        for (int i = 0; i < v.length() && b.length() < 300; i++) {
+            char c = v.charAt(i);
+            b.append(c < 0x20 || c == 0x7f ? '?' : c);
+        }
+        return b.toString();
+    }
+
     public static void noCache(HttpServletResponse resp) {
         resp.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         resp.setHeader("Pragma", "no-cache");

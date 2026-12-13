@@ -64,7 +64,7 @@ public class LogoutFilter implements Filter {
         try {
             url = Oidc.endSessionUrl(Oidc.metadata(s.issuerNormalized()), s, idToken.toString(), back);
         } catch (IOException e) {
-            log.warn("Keycloak logout skipped: {}", e.toString());
+            log.warn("Keycloak logout skipped: {}", Web.logSafe(e));
         }
         if (url == null) {
             w.replay();

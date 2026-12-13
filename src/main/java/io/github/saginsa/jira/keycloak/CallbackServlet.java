@@ -41,7 +41,7 @@ public class CallbackServlet extends HttpServlet {
         String error = req.getParameter("error");
         if (error != null) {
             String desc = req.getParameter("error_description");
-            log.info("Keycloak returned error {} ({})", error, desc);
+            log.info("Keycloak returned error {} ({})", Web.logSafe(error), Web.logSafe(desc));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.keycloak", error + (desc == null ? "" : ": " + desc)), 400);
             return;
         }
@@ -60,7 +60,7 @@ public class CallbackServlet extends HttpServlet {
             JWTClaimsSet cs = Oidc.validateIdToken(md, s, idToken, p.nonce);
             claims = cs.getClaims();
         } catch (Exception e) {
-            log.warn("Keycloak sign-in failed: {}", e.toString());
+            log.warn("Keycloak sign-in failed: {}", Web.logSafe(e));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.token", e.getMessage()), 502);
             return;
         }
@@ -75,18 +75,18 @@ public class CallbackServlet extends HttpServlet {
         try {
             denied = ClaimRules.check(s, claims);
         } catch (IllegalArgumentException e) {
-            log.error("Broken sign-in rule: {}", e.getMessage());
+            log.error("Broken sign-in rule: {}", Web.logSafe(e.getMessage()));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.rules"), 500);
             return;
         }
         if (denied != null) {
-            log.info("Keycloak sign-in of {} refused: {}", username, denied);
+            log.info("Keycloak sign-in of {} refused: {}", Web.logSafe(username), Web.logSafe(denied));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.denied", username), 403);
             return;
         }
         ApplicationUser user = ComponentAccessor.getUserManager().getUserByName(username);
         if (user == null) {
-            log.info("Keycloak sign-in: no Jira user {}", username);
+            log.info("Keycloak sign-in: no Jira user {}", Web.logSafe(username));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.nouser", username), 403);
             return;
         }
@@ -98,12 +98,12 @@ public class CallbackServlet extends HttpServlet {
         try {
             ok = JiraLogin.establish(req, resp, user, s.rememberMe);
         } catch (Exception e) {
-            log.error("Could not establish a Jira session for " + username, e);
+            log.error("Could not establish a Jira session for " + Web.logSafe(username), e);
             Web.loginError(req, resp, ret, Web.t("kcsso.error.session"), 500);
             return;
         }
         if (!ok) {
-            log.info("Keycloak sign-in: Jira does not allow {} to log in", username);
+            log.info("Keycloak sign-in: Jira does not allow {} to log in", Web.logSafe(username));
             Web.loginError(req, resp, ret, Web.t("kcsso.error.notallowed", username), 403);
             return;
         }

@@ -83,7 +83,7 @@ a script that walks through the Jira setup wizard (`setup_jira.py`, needs a
 cd stand
 docker compose up -d keycloak jira813
 python3 setup_jira.py http://localhost:18013 license.txt
-./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.1.jar
+./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.2.jar
 python3 e2e.py http://localhost:18013
 ```
 

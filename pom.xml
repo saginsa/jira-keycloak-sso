@@ -5,7 +5,7 @@
 
     <groupId>io.github.saginsa</groupId>
     <artifactId>jira-keycloak-sso</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <packaging>atlassian-plugin</packaging>
 
     <name>Keycloak SSO for Jira and Jira Service Management</name>
@@ -27,7 +27,7 @@
         <jira.version>8.20.30</jira.version>
         <amps.version>9.13.2</amps.version>
                 <atlassian.plugin.key>${project.groupId}.${project.artifactId}</atlassian.plugin.key>
-        <nimbus.version>9.37.3</nimbus.version>
+        <nimbus.version>9.37.4</nimbus.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
