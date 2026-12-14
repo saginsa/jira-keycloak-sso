@@ -29,6 +29,8 @@ public final class Settings {
     /** One rule per line: claim = pattern (* is a wildcard). Empty: everybody passes. */
     public String allowRules = "";
     public String denyRules = "";
+    /** One rule per line: Header: text. A matching request is not sent to Keycloak (see HeaderRules). */
+    public String noRedirectRules = HeaderRules.DEFAULT;
 
     public boolean isConfigured() {
         return !issuer.isEmpty() && !clientId.isEmpty();
@@ -57,6 +59,7 @@ public final class Settings {
         m.put("rememberMe", rememberMe);
         m.put("allowRules", allowRules);
         m.put("denyRules", denyRules);
+        m.put("noRedirectRules", noRedirectRules);
         return JSONObjectUtils.toJSONString(m);
     }
 
@@ -80,6 +83,7 @@ public final class Settings {
             s.rememberMe = bool(m, "rememberMe", s.rememberMe);
             s.allowRules = str(m, "allowRules", s.allowRules);
             s.denyRules = str(m, "denyRules", s.denyRules);
+            s.noRedirectRules = str(m, "noRedirectRules", s.noRedirectRules);
         } catch (ParseException e) {
             // broken value: start from defaults (plugin stays OFF)
         }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.5
+
+- **Requests not to send to Keycloak**, a new field of the settings page: one rule per line, `Header: text`.
+  A matching request gets the standard Jira login page, as without the plugin. Filled in with
+  `User-Agent: Mattermost-Bot` and `User-Agent: ms-office`, also on update: on the first day of 1.0.4 on a large
+  Jira about 60 % of the redirects to Keycloak came from a chat bot building link previews and from Office checking
+  links before opening them. The preview no longer shows the Keycloak login page, and a link from Excel or Word opens
+  in the browser without a second round through Keycloak. The settings page refuses a rule that also matches an
+  ordinary browser. A matching request is written to the log at DEBUG level.
+
 ## 1.0.4
 
 - **Keycloak down: the standard login form, at once.** Before sending anyone to Keycloak the plugin checks that it

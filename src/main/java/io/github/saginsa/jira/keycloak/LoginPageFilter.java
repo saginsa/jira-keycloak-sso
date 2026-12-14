@@ -1,5 +1,8 @@
 package io.github.saginsa.jira.keycloak;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
 import javax.servlet.FilterConfig;
@@ -15,6 +18,8 @@ import java.io.IOException;
  * {@code ?direct=1} opens the standard form and keeps it for 15 minutes; after a failed sign-in the form is shown once.
  */
 public class LoginPageFilter implements Filter {
+
+    private static final Logger log = LoggerFactory.getLogger(LoginPageFilter.class);
 
     @Override
     public void init(FilterConfig filterConfig) {
@@ -57,6 +62,12 @@ public class LoginPageFilter implements Filter {
         boolean dashboard = "/secure/Dashboard.jspa".equals(path) || "/default.jsp".equals(path);
         if (dashboard && !s.autoOnDashboard) {
             chain.doFilter(request, response);
+            return;
+        }
+        String rule = HeaderRules.match(s, req);
+        if (rule != null) {
+            log.debug("Not sent to Keycloak, rule \"{}\": {}", Web.logSafe(rule), Web.logSafe(path));
+            chain.doFilter(request, response); // a bot or an Office application: what Jira gives without the plugin
             return;
         }
         if (!Oidc.reachable(s.issuerNormalized())) {
