@@ -14,6 +14,8 @@ public final class Web {
 
     public static final String COOKIE_DIRECT = "kcsso_direct";
     public static final String COOKIE_SKIP = "kcsso_skip";
+    /** Key of a background logout waiting for the next login page, see {@link LogoutHandoff}. */
+    public static final String COOKIE_LOGOUT = "kcsso_logout";
 
     private Web() {
     }
@@ -54,8 +56,24 @@ public final class Web {
         return false;
     }
 
+    public static String cookieValue(HttpServletRequest req, String name) {
+        Cookie[] cs = req.getCookies();
+        if (cs != null) {
+            for (Cookie c : cs) {
+                if (name.equals(c.getName()) && c.getValue() != null && !c.getValue().isEmpty()) {
+                    return c.getValue();
+                }
+            }
+        }
+        return null;
+    }
+
     public static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, int maxAge) {
-        Cookie c = new Cookie(name, maxAge > 0 ? "1" : "");
+        setCookie(req, resp, name, maxAge > 0 ? "1" : "", maxAge);
+    }
+
+    public static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, String value, int maxAge) {
+        Cookie c = new Cookie(name, maxAge > 0 ? value : "");
         String ctx = req.getContextPath();
         c.setPath(ctx == null || ctx.isEmpty() ? "/" : ctx);
         c.setMaxAge(maxAge);
