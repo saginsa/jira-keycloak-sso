@@ -77,6 +77,11 @@ check("GET is refused", Browser().one("/plugins/servlet/keycloak/backchannel-log
 check("no token: 400", post("") == 400)
 check("garbage token: 400", post("not.a.token") == 400)
 check("unsigned token (alg none) with alice's sid: 400", post(b64({"alg": "none", "typ": "JWT"}) + "." + b64(claims) + ".") == 400)
+deep = '{"a":' * 50000 + "1" + "}" * 50000  # CVE-2025-53864: unbounded recursion in nimbus < 10.0.2
+raw = lambda s: base64.urlsafe_b64encode(s.encode()).rstrip(b"=").decode()
+check("deeply nested claims (CVE-2025-53864): 400, not a crash",
+      post(b64({"alg": "RS256", "typ": "JWT"}) + "." + raw(deep) + "." + raw("sig")) == 400)
+check("deeply nested header: 400, not a crash", post(raw(deep) + "." + b64(claims) + "." + raw("sig")) == 400)
 check("alice still signed in after forged tokens", alice.myself() == "alice")
 
 kc("DELETE", "/sessions/" + sid)

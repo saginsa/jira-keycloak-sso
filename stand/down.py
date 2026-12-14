@@ -38,7 +38,7 @@ print("== Jira", BASE)
 configure()
 docker("stop", KC)
 try:
-    time.sleep(1)
+    time.sleep(31)  # the plugin keeps the last "Keycloak answers" for 30 s
     t = time.time()
     b = Browser()
     code, url, page = b.go("/login.jsp?os_destination=%2Fsecure%2FViewProfile.jspa")
