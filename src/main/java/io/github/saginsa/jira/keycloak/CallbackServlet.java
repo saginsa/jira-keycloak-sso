@@ -24,24 +24,38 @@ public class CallbackServlet extends HttpServlet {
         Web.noCache(resp);
         String ctx = req.getContextPath();
         Settings s = SettingsStore.load();
-        Pending p = Pending.take(req.getSession(false), req.getParameter("state"));
-        String ret = p == null ? "/" : p.returnPath;
+        String state = req.getParameter("state");
+        Pending p = Pending.take(req.getSession(false), state);
+        String ret = p == null ? State.returnPath(state) : p.returnPath;
         if (SettingsStore.emergencyDisabled() || !s.isConfigured()) {
             resp.sendRedirect(Paths.directLogin(ctx, ret));
             return;
         }
         if (p == null) {
+            // The sign-in was started in another session: an Office application that followed the redirects itself,
+            // a tab whose session was replaced by a sign-in in another tab, or it simply expired.
             if (JiraLogin.isLoggedIn(req)) {
-                resp.sendRedirect(ctx + "/");
+                resp.sendRedirect(ctx + ret);
                 return;
             }
-            Web.loginError(req, resp, "/", Web.t("kcsso.error.state"), 400);
+            if (restart(req, resp, state, ret)) {
+                return;
+            }
+            Web.loginError(req, resp, ret, Web.t("kcsso.error.state"), 400);
             return;
         }
         String error = req.getParameter("error");
         if (error != null) {
             String desc = req.getParameter("error_description");
             log.info("Keycloak returned error {} ({})", Web.logSafe(error), Web.logSafe(desc));
+            if (JiraLogin.isLoggedIn(req)) {
+                resp.sendRedirect(ctx + ret);
+                return;
+            }
+            // "authentication_expired": the Keycloak login page stayed open too long, or the user signed in in another tab.
+            if ("temporarily_unavailable".equals(error) && restart(req, resp, state, ret)) {
+                return;
+            }
             Web.loginError(req, resp, ret, Web.t("kcsso.error.keycloak", error + (desc == null ? "" : ": " + desc)), 400);
             return;
         }
@@ -114,6 +128,15 @@ public class CallbackServlet extends HttpServlet {
         Web.setCookie(req, resp, Web.COOKIE_DIRECT, 0);
         log.info("Keycloak sign-in: {}", user.getName());
         resp.sendRedirect(ctx + ret);
+    }
+
+    /** Start the sign-in once more, unless this one was already a retry. Keycloak usually signs the user in silently. */
+    private static boolean restart(HttpServletRequest req, HttpServletResponse resp, String state, String ret) throws IOException {
+        if (State.isRetry(state)) {
+            return false;
+        }
+        resp.sendRedirect(req.getContextPath() + Paths.LOGIN + "?retry=1&return=" + Oidc.enc(ret));
+        return true;
     }
 
     private static String str(Object o) {

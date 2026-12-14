@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.4
+
+- **Keycloak down: the standard login form, at once.** Before sending anyone to Keycloak the plugin checks that it
+  answers (3-second timeout, the answer is kept for 30 seconds). If it does not, the login page shows the standard
+  form, and the sign-in button leads to it too, instead of an error page of the proxy in front of Keycloak.
+  Sign-in through Keycloak comes back by itself when Keycloak answers again. Both changes are written to the Jira log.
+- **Links from Excel, Word and Outlook open the linked page**, not the dashboard. An Office application follows the
+  link itself, without the browser's cookies, and hands the Keycloak address to the browser; the sign-in it started
+  is not in the browser's session. The return path now travels in the OAuth state, so the browser lands on the page.
+- **No "the sign-in took too long" error** when the Keycloak login page stayed open long or several tabs signed in at
+  once: the plugin starts the sign-in once more by itself (with a live Keycloak session the user notices nothing).
+  A sign-in in progress is kept for 60 minutes (was 15), up to 30 at a time per session (was 10).
+- A full address of this Jira in `os_destination` / `destination` leads to that page (it used to become
+  `/https://jira.example.com/...`, a 404). A foreign full address, a REST address and the bare `/plugins/servlet`
+  address left over from other SSO plugins lead to the start page.
+- nimbus-jose-jwt 9.37.4 → 9.48 (latest 9.x; still Java 7 bytecode, so Jira 8.13 on Java 8 is fine).
+
 ## 1.0.3
 
 - Back-channel logout: when a Keycloak session ends (sign-out in another application or in the account console,

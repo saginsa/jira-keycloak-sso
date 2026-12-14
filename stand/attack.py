@@ -138,11 +138,24 @@ code, url, page = a.go(cb)
 check("the same callback twice in the same browser does not sign in again or error out badly",
       code < 500, (code, url))
 
-# callback without or with a made-up state
-code, url, page = Browser().go("/plugins/servlet/keycloak/callback?code=x")
-check("callback without state is refused", code == 400, (code, url))
-code, url, page = Browser().go("/plugins/servlet/keycloak/callback?code=x&state=made-up")
-check("callback with an unknown state is refused", code == 400, (code, url))
+# callback without or with a made-up state: nobody is signed in; the plugin may start a fresh sign-in once, never loops
+for q in ("code=x", "code=x&state=made-up", "code=x&state=made-up.nL2Jyb3dzZS9TVVAtMQ"):
+    b = Browser()
+    code, url, page = b.go("/plugins/servlet/keycloak/callback?" + q)
+    check("callback with %s: nobody signed in, at most one fresh sign-in" % q,
+          b.myself() is None and (code == 400 or url.startswith(ISSUER)) and len(b.trail) <= 4, (code, url, b.trail))
+code, url, page = Browser().go("/plugins/servlet/keycloak/callback?code=x&state=made-up.rL2Jyb3dzZS9TVVAtMQ")
+check("callback of a sign-in that was already a retry is refused (no loop)", code == 400, (code, url))
+# the return path carried in the state cannot point outside Jira
+for target in ("//evil.example/x", "/\\evil.example", "https://evil.example/", "/https://evil.example/"):
+    import base64
+    st = "x." + "n" + base64.urlsafe_b64encode(target.encode()).decode().rstrip("=")
+    b = Browser()
+    code, hdrs, body, u = b.one("/plugins/servlet/keycloak/callback?code=x&state=" + urllib.parse.quote(st))
+    loc = urllib.parse.urljoin(u, hdrs.get("Location") or "")
+    nxt = qs(loc).get("return", "/")
+    check("return path %r in the state stays inside Jira" % target,
+          (not hdrs.get("Location") or same_site(loc)) and nxt == "/", (code, loc))
 
 # session fixation: the session id must change at sign-in
 f = Browser()

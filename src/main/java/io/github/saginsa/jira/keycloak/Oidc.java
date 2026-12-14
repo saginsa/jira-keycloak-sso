@@ -35,6 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Oidc {
 
     private static final int TIMEOUT_MS = 10000;
+    private static final org.slf4j.Logger PROBE_LOG = org.slf4j.LoggerFactory.getLogger(Oidc.class);
     private static final long DISCOVERY_TTL_MS = 3600_000L;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -73,6 +74,64 @@ public final class Oidc {
     private static final Map<String, Metadata> CACHE = new ConcurrentHashMap<>();
 
     private Oidc() {
+    }
+
+    private static final int PROBE_TIMEOUT_MS = 3000;
+    private static final long PROBE_TTL_MS = 30_000L;
+    private static volatile String probeIssuer;
+    private static volatile long probeAt;
+    private static volatile boolean probeOk = true;
+
+    /**
+     * Does Keycloak answer right now? Checked with a short timeout before a user is sent there, the answer is kept
+     * for 30 seconds. When Keycloak is down users get the standard login form instead of an error page of the proxy
+     * in front of Keycloak.
+     */
+    public static boolean reachable(String issuer) {
+        if (fresh(issuer)) {
+            return probeOk;
+        }
+        synchronized (Oidc.class) {
+            if (fresh(issuer)) {
+                return probeOk;
+            }
+            boolean ok;
+            String why = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(issuer + "/.well-known/openid-configuration").openConnection();
+                c.setConnectTimeout(PROBE_TIMEOUT_MS);
+                c.setReadTimeout(PROBE_TIMEOUT_MS);
+                c.setRequestProperty("Accept", "application/json");
+                int code = c.getResponseCode();
+                ok = code == 200;
+                if (!ok) {
+                    why = "HTTP " + code;
+                }
+                try {
+                    read(ok ? c.getInputStream() : c.getErrorStream());
+                } catch (IOException | RuntimeException ignored) {
+                    // the status is what counts
+                }
+            } catch (IOException e) {
+                ok = false;
+                why = e.toString();
+            }
+            if (ok != probeOk || !issuer.equals(probeIssuer)) {
+                if (ok) {
+                    PROBE_LOG.warn("Keycloak answers again, sign-in through Keycloak is back");
+                } else {
+                    PROBE_LOG.warn("Keycloak does not answer ({}), users get the standard login form", Web.logSafe(why));
+                }
+            }
+            probeOk = ok;
+            probeIssuer = issuer;
+            probeAt = System.currentTimeMillis();
+            return ok;
+        }
+    }
+
+    private static boolean fresh(String issuer) {
+        return issuer.equals(probeIssuer) && System.currentTimeMillis() - probeAt < PROBE_TTL_MS;
     }
 
     public static Metadata metadata(String issuer) throws IOException {

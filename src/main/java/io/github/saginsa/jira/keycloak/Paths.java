@@ -61,6 +61,7 @@ public final class Paths {
         if (m.matches()) {
             String dest = params.get("destination");
             if (dest != null && !dest.isEmpty()) {
+                dest = ownRelative(dest);
                 return safe(dest.startsWith("/") ? dest : PORTAL_PREFIX + dest);
             }
             if (m.group(1) != null) {
@@ -70,6 +71,7 @@ public final class Paths {
         }
         String dest = params.get("os_destination");
         if (dest != null && !dest.isEmpty()) {
+            dest = ownRelative(dest);
             return safe(dest.startsWith("/") ? dest : "/" + dest);
         }
         if ("/login.jsp".equals(path) || "/secure/Dashboard.jspa".equals(path) || "/".equals(path)) {
@@ -131,6 +133,34 @@ public final class Paths {
         return m;
     }
 
+    private static final Pattern ABSOLUTE = Pattern.compile("^[A-Za-z][A-Za-z0-9+.-]*:.*", Pattern.DOTALL);
+
+    /**
+     * Jira sometimes puts a full address into os_destination ("https://jira.example.com/browse/X-1").
+     * An address of this Jira becomes a context-relative path; any other absolute address becomes "/".
+     */
+    static String ownRelative(String dest) {
+        if (!ABSOLUTE.matcher(dest).matches()) {
+            return dest;
+        }
+        return stripBase(dest, baseUrl());
+    }
+
+    static String stripBase(String dest, String base) {
+        if (base == null || base.isEmpty() || dest.length() < base.length() || !dest.regionMatches(true, 0, base, 0, base.length())) {
+            return "/";
+        }
+        String rest = dest.substring(base.length());
+        if (rest.isEmpty()) {
+            return "/";
+        }
+        char c = rest.charAt(0);
+        if (c == '/') {
+            return rest;
+        }
+        return c == '?' || c == '#' ? "/" + rest : "/";
+    }
+
     /** A context-relative path we are willing to redirect to, or "/" when it looks unsafe. */
     public static String safe(String p) {
         if (p == null || p.isEmpty() || p.length() > 4000) {
@@ -145,10 +175,22 @@ public final class Paths {
                 return "/";
             }
         }
+        // Neither REST answers nor the bare servlet address (old SSO plugins' "/plugins/servlet?state=...") are pages to land on.
+        if (p.startsWith("/rest/") || p.equals("/plugins/servlet") || p.startsWith("/plugins/servlet?")) {
+            return "/";
+        }
+        if (ABSOLUTE.matcher(p.substring(1)).matches()) {
+            return "/";
+        }
         if (p.startsWith(LOGIN) || p.startsWith(CALLBACK) || p.equals("/login.jsp") || p.startsWith("/login.jsp?") || isPortalLogin(p)) {
             return "/";
         }
         return p;
+    }
+
+    /** The standard login form for one visit (with the skip cookie), without remembering "direct" for 15 minutes. */
+    public static String formLogin(String ctx, String returnPath) {
+        return directLogin(ctx, returnPath).replaceFirst("\\?direct=1&?", "?").replaceFirst("\\?$", "");
     }
 
     /** Address of the standard login form that bypasses the automatic redirect. */

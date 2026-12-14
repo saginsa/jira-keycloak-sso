@@ -94,7 +94,7 @@ check("alice can sign in again", b.myself() == "alice", url)
 code, url, page = b.go(ISSUER + "/protocol/openid-connect/logout")
 act = urllib.parse.urljoin(url, html.unescape(re.search(r'<form[^>]*action="([^"]+)"', page).group(1)))
 b.go(act, {"session_code": re.search(r'name="session_code" value="([^"]+)"', page).group(1), "confirmLogout": "Logout"})
-for _ in range(20):
+for _ in range(60):  # up to 30 s: Keycloak sends the logout token asynchronously, slow stands lag
     if b.myself() is None:
         break
     time.sleep(0.5)
