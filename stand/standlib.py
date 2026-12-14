@@ -32,7 +32,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Browser:
-    def __init__(self):
+    def __init__(self, ua="kcsso-e2e"):
+        self.ua = ua
         self.jar = http.cookiejar.CookieJar()
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
         self.trail = []
@@ -41,7 +42,7 @@ class Browser:
         if url.startswith("/"):
             url = BASE + url
         body = urllib.parse.urlencode(data).encode() if data is not None else None
-        r = urllib.request.Request(url, data=body, headers=dict(headers or {}, **{"User-Agent": "kcsso-e2e"}))
+        r = urllib.request.Request(url, data=body, headers=dict({"User-Agent": self.ua}, **(headers or {})))
         try:
             resp = self.op.open(r, timeout=120)
             return resp.status, resp.headers, resp.read().decode("utf-8", "replace"), url

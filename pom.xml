@@ -5,7 +5,7 @@
 
     <groupId>io.github.saginsa</groupId>
     <artifactId>jira-keycloak-sso</artifactId>
-    <version>1.0.4</version>
+    <version>1.0.5</version>
     <packaging>atlassian-plugin</packaging>
 
     <name>Keycloak SSO for Jira and Jira Service Management</name>

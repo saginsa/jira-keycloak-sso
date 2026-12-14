@@ -32,6 +32,12 @@ public class LoginServlet extends HttpServlet {
             resp.sendRedirect(ctx + ret);
             return;
         }
+        String rule = HeaderRules.match(s, req);
+        if (rule != null) {
+            log.debug("Not sent to Keycloak, rule \"{}\"", Web.logSafe(rule));
+            resp.sendRedirect(Paths.formLogin(ctx, ret));
+            return;
+        }
         Oidc.Metadata md = null;
         if (Oidc.reachable(s.issuerNormalized())) {
             try {

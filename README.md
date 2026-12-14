@@ -35,6 +35,9 @@ Sign in to Jira Server / Data Center and to the Jira Service Management customer
 - **Keycloak down**: the plugin checks that Keycloak answers before sending anyone there (3 s, the answer is kept for 30 s);
   if it does not, users get the standard login form right away and sign in with their password.
 - **Links from Excel, Word, Outlook** land on the linked page: the return path travels in the OAuth state.
+- **Requests not to send to Keycloak**, by request headers: link preview bots and Office applications that check
+  a link before they open it in the browser get the standard Jira login page instead of a Keycloak redirect
+  (see [Jira settings](#jira-settings)).
 - **Emergency switch** that needs no login: JVM option `-Dkeycloak.sso.disabled=true`
   or an empty file `keycloak-sso.disabled` in the Jira home directory.
 
@@ -57,6 +60,21 @@ Create an OpenID Connect client:
 | Realm URL (issuer) | `https://sso.example.com/realms/example` |
 | Client ID / secret | from the Keycloak client |
 | Claim with the Jira username | `preferred_username` |
+
+**Requests not to send to Keycloak**: one rule per line, `Header: text`; a request matches if that header contains the
+text (case is ignored), `#` starts a comment. New installs and updates from 1.0.4 start with
+
+```
+User-Agent: Mattermost-Bot
+User-Agent: ms-office
+```
+
+A chat bot building a link preview then shows the Jira login page instead of the Keycloak one and starts no sign-in;
+an Office application checking a link hands the browser the Jira login address with the linked page in it, and the
+browser goes on to Keycloak. A matching request gets exactly what Jira gives without the plugin, so the header,
+which any client can set, grants nothing. A rule that matches an ordinary browser (`User-Agent: Mozilla`,
+`Accept: text/html`, …) is refused, so the field cannot switch Keycloak sign-in off for people. To see which rule
+let a request through, set the log level of `io.github.saginsa.jira.keycloak.LoginPageFilter` to DEBUG.
 
 Save with mode **Off** first and test the sign-in in a private window:
 `https://jira.example.com/plugins/servlet/keycloak/login` works in any mode once the plugin is configured.
@@ -88,10 +106,11 @@ a script that walks through the Jira setup wizard (`setup_jira.py`, needs a
 cd stand
 docker compose up -d keycloak jira813
 python3 setup_jira.py http://localhost:18013 license.txt
-./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.4.jar
+./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.5.jar
 python3 e2e.py http://localhost:18013
 python3 returns.py http://localhost:18013   # landing pages: Office links, lost sign-ins, full addresses
 python3 down.py http://localhost:18013      # Keycloak stopped: standard form
+python3 headers.py http://localhost:18013   # bots and Office by request headers, refused rules
 ```
 
 Attack checks (73): `attack.py` with `evil_idp.py`, a forged identity provider that hands out unsigned, wrongly

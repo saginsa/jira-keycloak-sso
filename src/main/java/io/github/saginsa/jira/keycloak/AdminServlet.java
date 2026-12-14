@@ -55,6 +55,7 @@ public class AdminServlet extends HttpServlet {
         s.rememberMe = "1".equals(req.getParameter("rememberMe"));
         s.allowRules = req.getParameter("allowRules") == null ? "" : req.getParameter("allowRules").trim();
         s.denyRules = req.getParameter("denyRules") == null ? "" : req.getParameter("denyRules").trim();
+        s.noRedirectRules = req.getParameter("noRedirectRules") == null ? "" : req.getParameter("noRedirectRules").trim();
 
         String error = null;
         try {
@@ -62,6 +63,16 @@ public class AdminServlet extends HttpServlet {
             new ClaimRules(s.denyRules);
         } catch (IllegalArgumentException e) {
             error = Web.t("kcsso.admin.badrule", e.getMessage());
+        }
+        if (error == null) {
+            try {
+                String browser = new HeaderRules(s.noRedirectRules).matchesBrowser();
+                if (browser != null) {
+                    error = Web.t("kcsso.admin.noredirect.browser", browser);
+                }
+            } catch (IllegalArgumentException e) {
+                error = Web.t("kcsso.admin.noredirect.bad", e.getMessage());
+            }
         }
         if (error == null && s.mode != Mode.OFF && !s.isConfigured()) {
             error = Web.t("kcsso.admin.needissuer");
@@ -166,6 +177,7 @@ public class AdminServlet extends HttpServlet {
 
         area(b, "allowRules", Web.t("kcsso.admin.allow"), s.allowRules, Web.t("kcsso.admin.rules.desc"));
         area(b, "denyRules", Web.t("kcsso.admin.deny"), s.denyRules, null);
+        area(b, "noRedirectRules", Web.t("kcsso.admin.noredirect"), s.noRedirectRules, Web.t("kcsso.admin.noredirect.desc"));
 
         b.append("<div class=\"buttons-container\"><div class=\"buttons\"><input class=\"aui-button aui-button-primary\" type=\"submit\" value=\"")
                 .append(Web.esc(Web.t("kcsso.admin.save"))).append("\"/></div></div></form>");
