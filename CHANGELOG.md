@@ -15,7 +15,8 @@
 - A full address of this Jira in `os_destination` / `destination` leads to that page (it used to become
   `/https://jira.example.com/...`, a 404). A foreign full address, a REST address and the bare `/plugins/servlet`
   address left over from other SSO plugins lead to the start page.
-- nimbus-jose-jwt 9.37.4 → 9.48 (latest 9.x; still Java 7 bytecode, so Jira 8.13 on Java 8 is fine).
+- nimbus-jose-jwt 9.37.4 → 10.11.1 (still Java 7 bytecode, so Jira 8.13 on Java 8 is fine). 9.38–10.0.1 lack the
+  CVE-2025-53864 fix that 9.37.4 had as a backport; the stand now sends a back-channel logout token nested 50 000 levels deep.
 
 ## 1.0.3
 
