@@ -59,6 +59,10 @@ public class LoginPageFilter implements Filter {
             chain.doFilter(request, response);
             return;
         }
+        if (!Oidc.reachable(s.issuerNormalized())) {
+            chain.doFilter(request, response); // Keycloak is down: do not lock people out, show the standard form
+            return;
+        }
         String ret = Paths.returnFromLoginPage(path, Paths.params(req));
         Web.noCache(resp);
         resp.sendRedirect(req.getContextPath() + Paths.LOGIN + "?return=" + Oidc.enc(ret));

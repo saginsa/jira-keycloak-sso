@@ -32,15 +32,21 @@ public class LoginServlet extends HttpServlet {
             resp.sendRedirect(ctx + ret);
             return;
         }
-        Oidc.Metadata md;
-        try {
-            md = Oidc.metadata(s.issuerNormalized());
-        } catch (IOException e) {
-            log.warn("Keycloak is not reachable: {}", Web.logSafe(e));
-            Web.loginError(req, resp, ret, Web.t("kcsso.error.unreachable"), 503);
+        Oidc.Metadata md = null;
+        if (Oidc.reachable(s.issuerNormalized())) {
+            try {
+                md = Oidc.metadata(s.issuerNormalized());
+            } catch (IOException e) {
+                log.warn("Keycloak is not reachable: {}", Web.logSafe(e));
+            }
+        }
+        if (md == null) {
+            // Keycloak is down: straight to the standard login form, no error page in between.
+            Web.setCookie(req, resp, Web.COOKIE_SKIP, 300);
+            resp.sendRedirect(Paths.formLogin(ctx, ret));
             return;
         }
-        String state = Oidc.random(24);
+        String state = State.create(ret, "1".equals(req.getParameter("retry")));
         String nonce = Oidc.random(24);
         String verifier = Oidc.random(48);
         Pending.put(req.getSession(true), state, new Pending(nonce, verifier, ret));

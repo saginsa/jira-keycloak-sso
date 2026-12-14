@@ -32,6 +32,9 @@ Sign in to Jira Server / Data Center and to the Jira Service Management customer
 - REST API with Basic auth or personal access tokens is not touched.
 - Users are not created: the Keycloak user name (claim `preferred_username` by default) must already exist
   in Jira (usually both come from the same LDAP / Active Directory).
+- **Keycloak down**: the plugin checks that Keycloak answers before sending anyone there (3 s, the answer is kept for 30 s);
+  if it does not, users get the standard login form right away and sign in with their password.
+- **Links from Excel, Word, Outlook** land on the linked page: the return path travels in the OAuth state.
 - **Emergency switch** that needs no login: JVM option `-Dkeycloak.sso.disabled=true`
   or an empty file `keycloak-sso.disabled` in the Jira home directory.
 
@@ -85,8 +88,10 @@ a script that walks through the Jira setup wizard (`setup_jira.py`, needs a
 cd stand
 docker compose up -d keycloak jira813
 python3 setup_jira.py http://localhost:18013 license.txt
-./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.2.jar
+./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.4.jar
 python3 e2e.py http://localhost:18013
+python3 returns.py http://localhost:18013   # landing pages: Office links, lost sign-ins, full addresses
+python3 down.py http://localhost:18013      # Keycloak stopped: standard form
 ```
 
 Attack checks (73): `attack.py` with `evil_idp.py`, a forged identity provider that hands out unsigned, wrongly

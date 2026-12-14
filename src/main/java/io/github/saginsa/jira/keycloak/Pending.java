@@ -11,8 +11,8 @@ public final class Pending implements Serializable {
 
     private static final long serialVersionUID = 1L;
     private static final String ATTR = "io.github.saginsa.kcsso.pending";
-    private static final int MAX = 10;
-    private static final long TTL_MS = 15 * 60_000L;
+    private static final int MAX = 30;
+    private static final long TTL_MS = 60 * 60_000L;
 
     public final String nonce;
     public final String verifier;
