@@ -43,7 +43,7 @@ public class LogoutFilter implements Filter {
         HttpSession session = req.getSession(false);
         Object idToken = session == null ? null : session.getAttribute(CallbackServlet.ID_TOKEN_ATTR);
         boolean xhr = "XMLHttpRequest".equalsIgnoreCase(req.getHeader("X-Requested-With"));
-        if (s.mode == Mode.OFF || !s.keycloakLogout || idToken == null || xhr) {
+        if (s.mode == Mode.OFF || !s.keycloakLogout || idToken == null) {
             chain.doFilter(request, response);
             return;
         }
@@ -52,6 +52,16 @@ public class LogoutFilter implements Filter {
         HttpSession after = req.getSession(false);
         boolean loggedOut = after == null || after.getAttribute(DefaultAuthenticator.LOGGED_IN_KEY) == null;
         if (!loggedOut) {
+            w.replay();
+            return;
+        }
+        if (xhr) {
+            // The JSM portal logs out in the background and then opens its login page: that page ends the Keycloak
+            // session (LoginPageFilter). Without this the login page would sign the user straight back in.
+            String key = LogoutHandoff.put(idToken.toString());
+            if (key != null) {
+                Web.setCookie(req, resp, Web.COOKIE_LOGOUT, key, LogoutHandoff.TTL_SECONDS);
+            }
             w.replay();
             return;
         }

@@ -41,6 +41,16 @@ public class LoginPageFilter implements Filter {
         }
         String path = Paths.pathOf(req);
         boolean portal = Paths.isPortalLogin(path);
+        String logoutKey = Web.cookieValue(req, Web.COOKIE_LOGOUT);
+        if (logoutKey != null) {
+            Web.setCookie(req, resp, Web.COOKIE_LOGOUT, 0);
+            String url = keycloakLogout(s, logoutKey, path.startsWith(Paths.PORTAL_PREFIX));
+            if (url != null) {
+                Web.noCache(resp);
+                resp.sendRedirect(url);
+                return;
+            }
+        }
         if (portal && !s.portal) {
             chain.doFilter(request, response);
             return;
@@ -77,6 +87,21 @@ public class LoginPageFilter implements Filter {
         String ret = Paths.returnFromLoginPage(path, Paths.params(req));
         Web.noCache(resp);
         resp.sendRedirect(req.getContextPath() + Paths.LOGIN + "?return=" + Oidc.enc(ret));
+    }
+
+    /** End the Keycloak session of a background logout (JSM portal), then show the login form once. */
+    private static String keycloakLogout(Settings s, String key, boolean portal) {
+        String idToken = LogoutHandoff.take(key);
+        if (idToken == null || !s.keycloakLogout || !s.isConfigured() || !Oidc.reachable(s.issuerNormalized())) {
+            return null;
+        }
+        try {
+            String back = Paths.baseUrl() + Paths.LOGGED_OUT + (portal ? "?portal=1" : "");
+            return Oidc.endSessionUrl(Oidc.metadata(s.issuerNormalized()), s, idToken, back);
+        } catch (IOException e) {
+            log.warn("Keycloak logout after a background logout skipped: {}", Web.logSafe(e));
+            return null;
+        }
     }
 
     @Override

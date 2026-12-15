@@ -83,6 +83,31 @@ check("portal logout goes through Keycloak end-session",
 check("bob logged out of Jira", b.myself() is None)
 check("after logout: portal login page, not back to Keycloak", "/servicedesk/customer/user/login" in url and not url.startswith(ISSUER), (code, url))
 
+# 8c. Portal logout as the portal really does it: an XHR, then the portal opens its login page with logout=true
+b, code, url, page, kc = sign_in("/servicedesk/customer/portal/1", "bob")
+xsrf = next((c.value for c in b.jar if c.name == "atlassian.xsrf.token"), "")
+code, hdrs, body, _ = b.one("/servicedesk/customer/user/logout?atl_token=" + urllib.parse.quote(xsrf) + "&_=1797225721258",
+                            headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"})
+check("XHR portal logout: answered in place (no redirect for the script)", code < 300, code)
+check("... bob logged out of Jira", b.myself() is None)
+code, url, page = b.go("/servicedesk/customer/portal/1/user/login?destination=portal%2F1&logout=true")
+check("... the login page the portal opens next goes through Keycloak end-session",
+      any(u.startswith(ISSUER + "/protocol/openid-connect/logout") for _, u in b.trail), b.trail)
+check("... and stays logged out: portal login page, not signed back in",
+      b.myself() is None and "/user/login" in url and not url.startswith(ISSUER), (code, url, b.trail))
+code, url, page = b.go("/plugins/servlet/keycloak/login")
+check("... Keycloak asks for the password again", url.startswith(ISSUER) and "kc-form-login" in page, url)
+code, url, page = b.go("/servicedesk/customer/portal/1/user/login?destination=portal%2F1&logout=true")
+check("... the logout is used once: a later login page is the usual redirect", url.startswith(ISSUER), b.trail)
+import copy
+forged = copy.copy(next(x for x in b.jar if x.name == "JSESSIONID"))
+forged.name, forged.value = "kcsso_logout", "forged-key"
+c = Browser()
+c.jar.set_cookie(forged)
+code, url, page = c.go("/login.jsp")
+check("a forged logout cookie does nothing (usual redirect, no end-session)",
+      url.startswith(ISSUER) and not any("/openid-connect/logout" in u for _, u in c.trail), c.trail)
+
 # 9. BUTTON mode
 configure(mode="BUTTON")
 b = Browser()

@@ -25,7 +25,7 @@ Sign in to Jira Server / Data Center and to the Jira Service Management customer
   (session timeout, optional "Remember me" cookie).
 - **Back to where the user was going**: `os_destination` of the Jira login page and `destination` of the portal.
 - **JSM portal**: customers without Jira application access sign in on the portal as well.
-- **Logout** from Jira also ends the Keycloak session (RP-initiated logout), optional.
+- **Logout** from Jira and from the JSM portal also ends the Keycloak session (RP-initiated logout), optional.
 - **Back-channel logout**: when the Keycloak session ends (sign-out elsewhere, an administrator's sign-out), the Jira session ends too.
 - **Who may sign in**: allow / deny rules on ID token claims, for example `groups = contractors`
   or `resource_access.jira.roles = jira-users`.
@@ -83,7 +83,8 @@ Then switch to **Button** or **Automatic redirect**.
 ## Data Center
 
 Settings are stored in the database and shared by all nodes. A sign-in in progress is kept in the HTTP session,
-so the load balancer must use sticky sessions (Jira Data Center requires them anyway).
+so the load balancer must use sticky sessions (Jira Data Center requires them anyway). The same holds for a portal logout
+waiting for the next login page to end the Keycloak session (kept on the node for 2 minutes).
 
 ## Build
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.6
+
+- **Logging out of the JSM portal logs out.** The portal logs out with a background request (XHR) and then opens its
+  login page; the plugin left XHR logouts alone, so the Keycloak session stayed and that login page signed the user
+  straight back in (on the first day of 1.0.4 on a large Jira: 9 of 9 portal logouts, among them a shared account).
+  Now an XHR logout leaves a random key in a 2-minute cookie, the ID token waits on the server, and the next login
+  page ends the Keycloak session with it and shows the login form once, as after a Jira logout. The key works once;
+  an unknown or forged one does nothing. On Data Center the login page must land on the same node (sticky sessions);
+  otherwise the logout stays Jira-only, as before.
+
 ## 1.0.5
 
 - **Requests not to send to Keycloak**, a new field of the settings page: one rule per line, `Header: text`.
