@@ -43,23 +43,22 @@ try:
     b = Browser()
     code, url, page = b.go("/login.jsp?os_destination=%2Fsecure%2FViewProfile.jspa")
     took = time.time() - t
-    check("AUTO mode, Keycloak down: /login.jsp shows the standard form", code == 200 and 'name="os_username"' in page
+    check("AUTO mode, Keycloak down: /login.jsp shows the standard form", code == 200 and standard_form(page)
           and not url.startswith(ISSUER), (code, url))
     check("... within a few seconds (%.1f s)" % took, took < 8, took)
     t = time.time()
     code, url, page = Browser().go("/login.jsp")
-    check("second visitor gets the form at once (answer kept 30 s): %.2f s" % (time.time() - t), time.time() - t < 2 and 'name="os_username"' in page)
+    check("second visitor gets the form at once (answer kept 30 s): %.2f s" % (time.time() - t), time.time() - t < 2 and standard_form(page))
     code, url, page = Browser().go("/plugins/servlet/keycloak/login?return=" + urllib.parse.quote("/secure/ViewProfile.jspa"))
     check("button / direct sign-in link, Keycloak down: standard form, return path kept",
-          code == 200 and 'name="os_username"' in page and "ViewProfile" in url, (code, url))
+          code == 200 and standard_form(page) and "ViewProfile" in url, (code, url))
     code, url, page = Browser().go("/servicedesk/customer/user/login")
     check("portal login, Keycloak down: portal's own form (no redirect to Keycloak)", code == 200 and not url.startswith(ISSUER), (code, url))
     b = Browser()
     code, url, page = b.go("/issues/?jql=key%3DSUP-1")
     check("issue search, Keycloak down: the page as Jira gives it", code == 200 and len(b.trail) == 1, b.trail)
     b = Browser()
-    b.go("/login.jsp")
-    b.go("/login.jsp", {"os_username": "alice", "os_password": "jira-local-pw", "os_destination": "/secure/ViewProfile.jspa", "login": "Log In"})
+    b.password_login("alice", "jira-local-pw")
     check("password sign-in works while Keycloak is down", b.myself() == "alice")
 finally:
     docker("start", KC)

@@ -1,5 +1,6 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
 import com.atlassian.seraph.auth.DefaultAuthenticator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +27,7 @@ import java.nio.charset.StandardCharsets;
  * After Jira has logged the user out, also end the Keycloak session (RP-initiated logout) and come back to where
  * Jira wanted to go. Jira's own logout runs untouched; its output is held back until we know the outcome.
  */
+@UnrestrictedAccess
 public class LogoutFilter implements Filter {
 
     private static final Logger log = LoggerFactory.getLogger(LogoutFilter.class);

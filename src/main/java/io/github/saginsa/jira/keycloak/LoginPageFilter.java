@@ -1,5 +1,7 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,6 +19,7 @@ import java.io.IOException;
  * On the login pages (Jira and the JSM portal) in AUTO mode: send the visitor straight to Keycloak.
  * {@code ?direct=1} opens the standard form and keeps it for 15 minutes; after a failed sign-in the form is shown once.
  */
+@UnrestrictedAccess
 public class LoginPageFilter implements Filter {
 
     private static final Logger log = LoggerFactory.getLogger(LoginPageFilter.class);

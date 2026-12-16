@@ -1,5 +1,7 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +21,7 @@ import java.io.IOException;
  * Runs after Jira's own authentication (unlike {@link LoginPageFilter}): a "remember me" cookie, Basic auth or a
  * personal access token has already made the request a signed-in one.
  */
+@UnrestrictedAccess
 public class OpenPageFilter implements Filter {
 
     private static final Logger log = LoggerFactory.getLogger(OpenPageFilter.class);

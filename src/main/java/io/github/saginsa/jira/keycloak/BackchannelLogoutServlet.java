@@ -1,5 +1,6 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
 import com.nimbusds.jwt.JWTClaimsSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,7 @@ import java.io.IOException;
  * account console, an administrator's "Sign out"); the Jira sessions opened with that Keycloak session end too.
  * Set this address as "Backchannel logout URL" of the Keycloak client.
  */
+@UnrestrictedAccess
 public class BackchannelLogoutServlet extends HttpServlet {
 
     private static final Logger log = LoggerFactory.getLogger(BackchannelLogoutServlet.class);

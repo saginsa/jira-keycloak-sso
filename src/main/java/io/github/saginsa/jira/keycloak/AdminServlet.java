@@ -1,5 +1,6 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
 import com.atlassian.jira.component.ComponentAccessor;
 import com.atlassian.jira.security.xsrf.XsrfTokenGenerator;
 import com.atlassian.sal.api.user.UserKey;
@@ -13,6 +14,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /** /plugins/servlet/keycloak/admin — settings page, system administrators only (with WebSudo). */
+@UnrestrictedAccess // open for Jira, allowed() lets in system administrators only
 public class AdminServlet extends HttpServlet {
 
     @Override
