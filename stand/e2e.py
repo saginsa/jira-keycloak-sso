@@ -16,7 +16,7 @@ import urllib.request
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
+from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in, standard_form  # noqa: E402
 
 print("== Jira", BASE)
 configure()
