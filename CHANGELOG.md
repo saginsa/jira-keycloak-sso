@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.9
 
 - **Jira 10.3.** The plugin did not work there: Jira 10 lets anonymous visitors only into the servlets and filters that
   say so, and the sign-in answered 401. They say so now. The sign-in button fits the new login form. Jira 9.12 needed
