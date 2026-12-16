@@ -6,12 +6,17 @@
 Acts like a browser: cookies, redirects one by one, the Keycloak login form. Prints PASS/FAIL per check.
 Attack checks are in attack.py.
 """
+import base64
+import copy
+import json
 import sys
+import urllib.parse
+import urllib.request
 
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import *  # noqa: E402,F401,F403
+from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
 
 print("== Jira", BASE)
 configure()
@@ -59,7 +64,6 @@ code, url, page = Browser().go("/servicedesk/customer/user/login?direct=1")
 check("portal direct=1 shows the portal login", code == 200 and not url.startswith(ISSUER), (code, url))
 
 # 7. REST with basic auth is untouched
-import base64
 r = urllib.request.Request(BASE + "/rest/api/2/myself", headers={"Authorization": "Basic " + base64.b64encode(b"alice:jira-local-pw").decode()})
 check("REST basic auth works", json.loads(urllib.request.urlopen(r, timeout=60).read())["name"] == "alice")
 
@@ -99,7 +103,6 @@ code, url, page = b.go("/plugins/servlet/keycloak/login")
 check("... Keycloak asks for the password again", url.startswith(ISSUER) and "kc-form-login" in page, url)
 code, url, page = b.go("/servicedesk/customer/portal/1/user/login?destination=portal%2F1&logout=true")
 check("... the logout is used once: a later login page is the usual redirect", url.startswith(ISSUER), b.trail)
-import copy
 forged = copy.copy(next(x for x in b.jar if x.name == "JSESSIONID"))
 forged.name, forged.value = "kcsso_logout", "forged-key"
 c = Browser()

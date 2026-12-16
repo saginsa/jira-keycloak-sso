@@ -13,8 +13,20 @@ Say which version and Jira version you use and how to reproduce. You will get an
 
 Only the latest release gets fixes.
 
+## Is this jar really built here?
+
+From version 1.0.9 each release carries a signed statement that the jar was built by this repository's workflow from
+the tagged commit, and a CycloneDX list of the libraries inside (`*.cdx.json`):
+
+```
+gh attestation verify jira-keycloak-sso-<version>.jar --repo saginsa/jira-keycloak-sso
+```
+
 ## What is checked
 
+- Every push: unit tests of what decides who gets in and where they land (ID and logout tokens, return addresses,
+  sign-in rules); SpotBugs with Find Security Bugs; ShellCheck, Ruff, actionlint and zizmor on the scripts and
+  workflows. GitHub Actions and the linters are pinned by hash. OpenSSF Scorecard checks the repository itself weekly.
 - Every push: CodeQL (security-extended queries) on the Java, JavaScript and workflow code; Dependabot watches the
   bundled library (nimbus-jose-jwt) and the GitHub Actions used.
 - Before a release and weekly, in GitHub Actions (nothing is released if it fails): `stand/e2e.py` (normal use) and

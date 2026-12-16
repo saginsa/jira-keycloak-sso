@@ -101,9 +101,6 @@ public final class Paths {
         if (h >= 0) {
             query = query.substring(0, h);
         }
-        if (safe(path) == null) {
-            return "/";
-        }
         return returnFromLoginPage(path, parseQuery(query));
     }
 

@@ -10,4 +10,4 @@ if [ -n "$SOCKS" ]; then
   MAVEN_OPTS="$MAVEN_OPTS -DsocksProxyHost=${SOCKS%:*} -DsocksProxyPort=${SOCKS#*:}"; export MAVEN_OPTS
 fi
 if [ -n "$OFFLINE" ]; then set -- -o -DskipBanningDependencies=true "${@:-package}"; fi
-exec mvn -B -q -s build/settings.xml -DskipTests "${@:-package}"
+exec mvn -B -q -s build/settings.xml "${@:-package}"

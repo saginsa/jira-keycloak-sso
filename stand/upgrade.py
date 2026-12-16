@@ -15,7 +15,7 @@ import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
 OLD, NEW = sys.argv[2], sys.argv[3]
-from standlib import *  # noqa: E402,F401,F403
+from standlib import BASE, ISSUER, Browser, check, configure, results  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

@@ -69,7 +69,8 @@ OpenID Connect-клиент:
 ## Сборка
 
 ```
-mvn -s build/settings.xml package          # JDK 11 или 17; байткод — под Java 8
+mvn -s build/settings.xml package          # с юнит-тестами; JDK 17 (байткод — под Java 8)
+mvn -s build/settings.xml spotbugs:check   # после package; разобранные замечания — в build/spotbugs-exclude.xml
 ```
 
 `build/mvn.sh` делает то же и умеет ходить через SOCKS-прокси (`SOCKS=host:port build/mvn.sh`).

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs / Find Security Bugs findings that were looked at and are not defects. Everything else of medium or high
+  priority fails the build. Keep the reason with each entry and name the class, so that new code is still checked.
+-->
+<FindBugsFilter>
+    <!-- Return addresses: Paths.safe lets through only a path of this Jira (PathsTest, stand/attack.py), it always
+         follows the context path. The Keycloak address comes from the saved settings, the base address from Jira. -->
+    <Match>
+        <Bug pattern="UNVALIDATED_REDIRECT"/>
+        <Or>
+            <Class name="io.github.saginsa.jira.keycloak.CallbackServlet"/>
+            <Class name="io.github.saginsa.jira.keycloak.LoginServlet"/>
+            <Class name="io.github.saginsa.jira.keycloak.LoginPageFilter"/>
+            <Class name="io.github.saginsa.jira.keycloak.OpenPageFilter"/>
+            <Class name="~io\.github\.saginsa\.jira\.keycloak\.LogoutFilter(\$.*)?"/>
+        </Or>
+    </Match>
+    <!-- Requests go to the Keycloak address set by a Jira system administrator. -->
+    <Match>
+        <Bug pattern="URLCONNECTION_SSRF_FD"/>
+        <Class name="io.github.saginsa.jira.keycloak.Oidc"/>
+    </Match>
+    <!-- The flag is set whenever the request or Jira's base address is https; the cookies hold no secret. -->
+    <Match>
+        <Bug pattern="INSECURE_COOKIE"/>
+        <Class name="io.github.saginsa.jira.keycloak.Web"/>
+    </Match>
+    <!-- PORTAL_LOGIN is anchored and has no nested repetition: linear time. -->
+    <Match>
+        <Bug pattern="REDOS"/>
+        <Class name="io.github.saginsa.jira.keycloak.Paths"/>
+    </Match>
+    <!-- A plain data holder inside a plugin that exports no packages. -->
+    <Match>
+        <Bug pattern="PA_PUBLIC_PRIMITIVE_ATTRIBUTE"/>
+        <Field name="~.*" classregex="io\.github\.saginsa\.jira\.keycloak\.Settings"/>
+    </Match>
+    <!-- A response wrapper: handing out its stream and writer is its job. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+        <Class name="io.github.saginsa.jira.keycloak.LogoutFilter$Holding"/>
+    </Match>
+    <!-- The class is the lock on purpose; no code outside the plugin can reach it. -->
+    <Match>
+        <Bug pattern="USO_UNSAFE_METHOD_SYNCHRONIZATION,USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION"/>
+        <Class name="io.github.saginsa.jira.keycloak.Pending"/>
+    </Match>
+</FindBugsFilter>

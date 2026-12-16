@@ -13,27 +13,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
-      - name: Build
-        run: mvn -B -s build/settings.xml -DskipTests package
+          # a release is built without anything left by earlier runs
+          cache: ${{ github.ref_type != 'tag' && 'maven' || '' }} # zizmor: ignore[cache-poisoning] off for tags
+      - name: Lint (scripts and workflows)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint"
+          PATH="$RUNNER_TEMP/lint/bin:$PATH"
+          pip -q install --require-hashes -r .github/lint/requirements.txt
+          shellcheck build/*.sh stand/*.sh
+          ruff check stand
+          actionlint
+          zizmor .github
+      - name: Build, unit tests, SpotBugs, list of libraries
+        run: mvn -B -s build/settings.xml package spotbugs:check cyclonedx:makeBom
       - name: Check jar
         run: |
-          JAR=$(ls target/jira-keycloak-sso-*.jar | grep -v -- -tests.jar)
+          VER=$(sed -n 's|^    <version>\(.*\)</version>$|\1|p' pom.xml | head -1)
+          JAR=target/jira-keycloak-sso-$VER.jar
           echo "$JAR"
           # bytecode must stay Java 8 (class version 52) for Jira 8.13
           unzip -p "$JAR" io/github/saginsa/jira/keycloak/Settings.class | head -c 8 | od -An -tu1 | awk 'NF { v = $8 } END { if (v != 52) { print "class version " v ", expected 52"; exit 1 } }'
           unzip -l "$JAR" | grep -q atlassian-plugin.xml
           unzip -l "$JAR" | grep -q 'META-INF/lib/nimbus-jose-jwt-'
-      - uses: actions/upload-artifact@v7
+          grep -q '"nimbus-jose-jwt"' "target/jira-keycloak-sso-$VER.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jar
           path: |
             target/jira-keycloak-sso-*.jar
+            target/jira-keycloak-sso-*.cdx.json
             !target/*-tests.jar
 
   # Nothing is released before the same jar has passed the checks in real Jira.
@@ -50,20 +67,37 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # signed statements "built by this workflow from this commit" and "contains these libraries"
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: jar
           path: target
-      - name: Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Version
+        id: ver
         run: |
           VER=${GITHUB_REF_NAME#v}
           POM=$(sed -n 's|^    <version>\(.*\)</version>$|\1|p' pom.xml | head -1)
           [ "$VER" = "$POM" ] || { echo "tag $VER does not match pom version $POM"; exit 1; }
-          JAR=target/jira-keycloak-sso-$VER.jar
-          sha256sum "$JAR" | sed 's| target/| |' > "$JAR.sha256"
+          echo "file=target/jira-keycloak-sso-$VER" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.ver.outputs.file }}.jar
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.ver.outputs.file }}.jar
+          sbom-path: ${{ steps.ver.outputs.file }}.cdx.json
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.ver.outputs.file }}
+        run: |
+          VER=${GITHUB_REF_NAME#v}
+          sha256sum "$FILE.jar" | sed 's| target/| |' > "$FILE.jar.sha256"
           awk -v v="## $VER" '$0 ~ "^## " { p = (index($0, v) == 1) ; next } p' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" "$JAR" "$JAR.sha256" --title "$VER" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "$FILE.jar" "$FILE.jar.sha256" "$FILE.cdx.json" --title "$VER" --notes-file notes.md

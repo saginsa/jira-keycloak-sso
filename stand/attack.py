@@ -14,7 +14,7 @@ import urllib.parse
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import *  # noqa: E402,F401,F403
+from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
 
 EVIL = "http://kc.local:18181"
 HOST = urllib.parse.urlparse(BASE).netloc

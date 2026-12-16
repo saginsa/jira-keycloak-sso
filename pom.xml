@@ -133,6 +133,37 @@
                     </instructions>
                 </configuration>
             </plugin>
+            <!-- mvn spotbugs:check, after the classes are compiled; with the security rules of Find Security Bugs -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Medium</threshold>
+                    <excludeFilterFile>build/spotbugs-exclude.xml</excludeFilterFile>
+                    <plugins>
+                        <plugin>
+                            <groupId>com.h3xstream.findsecbugs</groupId>
+                            <artifactId>findsecbugs-plugin</artifactId>
+                            <version>1.14.0</version>
+                        </plugin>
+                    </plugins>
+                </configuration>
+            </plugin>
+            <!-- mvn cyclonedx:makeBom: the list of libraries inside the jar, published with a release -->
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>2.9.3</version>
+                <configuration>
+                    <includeProvidedScope>false</includeProvidedScope>
+                    <includeTestScope>false</includeTestScope>
+                    <includeSystemScope>false</includeSystemScope>
+                    <outputFormat>json</outputFormat>
+                    <outputName>${project.artifactId}-${project.version}.cdx</outputName>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
