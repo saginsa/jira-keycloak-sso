@@ -22,6 +22,7 @@ PY
 )
 
 sed -e "s|@TARGET@|$TARGET|g" -e "s|@COOKIE@|$COOKIE|g" "$HERE/zap-plan.yaml" > "$OUT/plan.yaml"
+for i in 1 2 3 4; do docker pull -q ghcr.io/zaproxy/zaproxy:stable && break; sleep 15; done  # the registry drops connections at times
 docker run --rm -v "$OUT":/zap/wrk:rw --add-host jira.stand:host-gateway --add-host kc.local:host-gateway \
   ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -autorun /zap/wrk/plan.yaml \
   -config anticsrf.tokens.token\(0\).name=atl_token -config anticsrf.tokens.token\(0\).enabled=true \
