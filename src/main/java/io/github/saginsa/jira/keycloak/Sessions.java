@@ -1,9 +1,7 @@
 package io.github.saginsa.jira.keycloak;
 
 import javax.servlet.http.HttpSession;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,13 +10,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * Jira sessions opened through Keycloak, by Keycloak session id (sid) and by subject (sub), so that a back-channel
  * logout from Keycloak can end them. In memory of this node only: Jira Server, or a Data Center cluster where
  * Keycloak's call reaches the node that holds the session. Sessions opened before a plugin update are not known.
- * Weak references: a session that Tomcat dropped is not kept alive here.
+ * The references are strong on purpose: Jira gives a plugin a wrapper made for one request, nothing else holds it, and
+ * a weak reference to it is gone with the next garbage collection while the session itself lives on.
+ * Ended sessions are dropped every few minutes.
  */
 final class Sessions {
 
-    private static final Map<String, List<WeakReference<HttpSession>>> BY_KEY = new ConcurrentHashMap<>();
-    private static final int PRUNE_EVERY = 200;
-    private static int puts;
+    private static final Map<String, List<HttpSession>> BY_KEY = new ConcurrentHashMap<>();
+    private static final long PRUNE_EVERY_MS = 5 * 60_000L;
+    private static long pruned = System.currentTimeMillis();
 
     private Sessions() {
     }
@@ -26,12 +26,18 @@ final class Sessions {
     static void register(String sid, String sub, HttpSession session) {
         add("sid:" + sid, session);
         add("sub:" + sub, session);
-        boolean prune;
+        long now = System.currentTimeMillis();
         synchronized (Sessions.class) {
-            prune = ++puts % PRUNE_EVERY == 0;
+            if (now - pruned < PRUNE_EVERY_MS) {
+                return;
+            }
+            pruned = now;
         }
-        if (prune) {
-            prune();
+        for (String key : BY_KEY.keySet()) {
+            BY_KEY.computeIfPresent(key, (k, list) -> {
+                List<HttpSession> l = alive(list);
+                return l.isEmpty() ? null : l;
+            });
         }
     }
 
@@ -40,25 +46,21 @@ final class Sessions {
             return;
         }
         BY_KEY.compute(key, (k, list) -> {
-            List<WeakReference<HttpSession>> l = list == null ? new ArrayList<>() : new ArrayList<>(list);
-            l.removeIf(r -> r.get() == null || r.get() == session);
-            l.add(new WeakReference<>(session));
+            List<HttpSession> l = list == null ? new ArrayList<>() : alive(list);
+            l.removeIf(s -> s.getId().equals(session.getId())); // the same session in another wrapper
+            l.add(session);
             return l;
         });
     }
 
     /** Ends the Jira sessions of this Keycloak session (sid) or, without sid, of this user (sub). Returns how many. */
     static int logout(String sid, String sub) {
-        List<WeakReference<HttpSession>> l = sid != null && !sid.isEmpty()
+        List<HttpSession> l = sid != null && !sid.isEmpty()
                 ? BY_KEY.remove("sid:" + sid)
                 : (sub != null && !sub.isEmpty() ? BY_KEY.remove("sub:" + sub) : null);
         int n = 0;
         if (l != null) {
-            for (WeakReference<HttpSession> r : l) {
-                HttpSession s = r.get();
-                if (s == null) {
-                    continue;
-                }
+            for (HttpSession s : l) {
                 try {
                     s.invalidate();
                     n++;
@@ -70,25 +72,17 @@ final class Sessions {
         return n;
     }
 
-    private static void prune() {
-        for (Iterator<Map.Entry<String, List<WeakReference<HttpSession>>>> it = BY_KEY.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<String, List<WeakReference<HttpSession>>> e = it.next();
-            BY_KEY.computeIfPresent(e.getKey(), (k, list) -> {
-                List<WeakReference<HttpSession>> l = new ArrayList<>(list);
-                l.removeIf(r -> {
-                    HttpSession s = r.get();
-                    if (s == null) {
-                        return true;
-                    }
-                    try {
-                        s.getCreationTime();
-                        return false;
-                    } catch (IllegalStateException invalid) {
-                        return true;
-                    }
-                });
-                return l.isEmpty() ? null : l;
-            });
+    /** A new list without the sessions that have ended (logout, timeout). */
+    private static List<HttpSession> alive(List<HttpSession> list) {
+        List<HttpSession> l = new ArrayList<>(list.size() + 1);
+        for (HttpSession s : list) {
+            try {
+                s.getCreationTime(); // throws when the session has ended
+                l.add(s);
+            } catch (IllegalStateException ended) {
+                // dropped
+            }
         }
+        return l;
     }
 }

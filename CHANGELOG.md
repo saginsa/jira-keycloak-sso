@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.8
+
+- **Back-channel logout ends the Jira session at any time, not only right after the sign-in.** The plugin kept weak
+  references to the sessions, but Jira gives a plugin a short-lived wrapper of the session, so the next garbage
+  collection lost them: a sign-out in Keycloak or an administrator's "Sign out" then left the Jira session open
+  (since 1.0.3). Sessions are now kept until they end. The stand check runs a garbage collection before each logout.
+
 ## 1.0.7
 
 - **Links to an issue search sign the visitor in.** Jira opens `/issues/?jql=...` to anonymous visitors and shows

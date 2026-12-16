@@ -11,6 +11,7 @@ import base64
 import html
 import re
 import json
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -37,6 +38,12 @@ def kc(method, path, body=None):
     with urllib.request.urlopen(r) as x:
         data = x.read()
         return json.loads(data) if data else None
+
+
+def gc():
+    """A garbage collection in Jira: the plugin must still know the session after it."""
+    subprocess.run(["docker", "exec", "-u", "jira", "kcsso-%s-1" % SERVICE, "sh", "-c", "jcmd $(pgrep -o java) GC.run"],
+                   check=True, stdout=subprocess.DEVNULL)
 
 
 def b64(d):
@@ -84,6 +91,7 @@ check("deeply nested claims (CVE-2025-53864): 400, not a crash",
 check("deeply nested header: 400, not a crash", post(raw(deep) + "." + b64(claims) + "." + raw("sig")) == 400)
 check("alice still signed in after forged tokens", alice.myself() == "alice")
 
+gc()
 kc("DELETE", "/sessions/" + sid)
 for _ in range(20):
     if alice.myself() is None:
@@ -95,6 +103,7 @@ check("bob's Jira session is untouched", bob.myself() == "bob")
 b, _, url, _, kcform = sign_in("/login.jsp", "alice")
 check("alice can sign in again", b.myself() == "alice", url)
 
+gc()
 # alice signs out of Keycloak herself (account console, another application): her Jira session ends too
 code, url, page = b.go(ISSUER + "/protocol/openid-connect/logout")
 act = urllib.parse.urljoin(url, html.unescape(re.search(r'<form[^>]*action="([^"]+)"', page).group(1)))
