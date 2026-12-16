@@ -94,7 +94,7 @@ waiting for the next login page to end the Keycloak session (kept on the node fo
 
 A logout started in Keycloak ends the Jira session on whichever node holds it. Keycloak calls the back-channel address
 from its own server, without the user's cookies, so the load balancer gives the call to any node; that node tells the
-others through Jira's own cluster messages, which takes a second or two.
+others through Jira's own cluster messages, which takes a few seconds.
 
 The stand checks this on two Jira 9.12 nodes behind a load balancer (`stand/cluster.py`).
 
