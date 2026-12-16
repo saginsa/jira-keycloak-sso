@@ -82,6 +82,20 @@ which any client can set, grants nothing. A rule that matches an ordinary browse
 `Accept: text/html`, …) is refused, so the field cannot switch Keycloak sign-in off for people. To see which rule
 let a request through, set the log level of `io.github.saginsa.jira.keycloak.LoginPageFilter` to DEBUG.
 
+**Client secret in a file.** The settings are in the Jira database, and so is the secret if you type it on this page: every
+database dump, replica and test copy carries it. To keep it out, put it into `keycloak-sso.secret` in the Jira home
+(the shared home on a cluster), readable by the Jira user only:
+
+```
+install -m 600 -o jira -g jira /dev/null <jira-home>/keycloak-sso.secret    # then write the secret into it
+```
+
+or name another file with `-Dkeycloak.sso.secret.file=/path` (a mounted secret, for example). The file is read without a
+restart and wins over the saved secret; save the settings once to remove the copy from the database.
+
+**Realm URL** must be https (plain http: localhost only, or `-Dkeycloak.sso.allow.http=true` for a closed test network).
+When it changes, the secret has to be typed again. Every change of the settings is in Jira's audit log.
+
 Save with mode **Off** first and test the sign-in in a private window:
 `https://jira.example.com/plugins/servlet/keycloak/login` works in any mode once the plugin is configured.
 Then switch to **Button** or **Automatic redirect**.
@@ -127,6 +141,7 @@ python3 search.py http://localhost:18013    # links to an issue search, opened w
 python3 returns.py http://localhost:18013   # landing pages: Office links, lost sign-ins, full addresses
 python3 down.py http://localhost:18013      # Keycloak stopped: standard form
 python3 headers.py http://localhost:18013   # bots and Office by request headers, refused rules
+python3 settings.py http://localhost:18013  # new realm URL, audit log, the secret in a file
 ```
 
 Attack checks: `attack.py` with `evil_idp.py`, a forged identity provider that hands out unsigned, wrongly

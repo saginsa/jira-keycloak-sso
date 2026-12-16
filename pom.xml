@@ -5,7 +5,7 @@
 
     <groupId>io.github.saginsa</groupId>
     <artifactId>jira-keycloak-sso</artifactId>
-    <version>1.0.9</version>
+    <version>1.0.10</version>
     <packaging>atlassian-plugin</packaging>
 
     <name>Keycloak SSO for Jira and Jira Service Management</name>
@@ -72,6 +72,13 @@
             <version>5.0.0</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Jira 8.8 and later; the plugin works without it, then the change is only in the application log. -->
+        <dependency>
+            <groupId>com.atlassian.audit</groupId>
+            <artifactId>atlassian-audit-api</artifactId>
+            <version>1.13.1</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
@@ -127,6 +134,7 @@
                         <Import-Package>
                             !com.nimbusds.*,
                             com.atlassian.jira.*;resolution:="optional",
+                            com.atlassian.audit.*;version="0.0";resolution:="optional",
                             com.atlassian.seraph.*,
                             com.atlassian.sal.api.*,
                             com.atlassian.plugin.*;resolution:="optional",

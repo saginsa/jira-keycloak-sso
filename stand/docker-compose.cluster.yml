@@ -15,7 +15,7 @@ services:
     environment: &nodeenv
       JVM_MINIMUM_MEMORY: 1024m
       JVM_MAXIMUM_MEMORY: 2048m
-      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true -Datlassian.upm.signature.check.disabled=true"
+      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true -Datlassian.upm.signature.check.disabled=true -Dkeycloak.sso.allow.http=true"
       CLUSTERED: "true"
       JIRA_NODE_ID: node1
       JIRA_SHARED_HOME: /var/atlassian/shared

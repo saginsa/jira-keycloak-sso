@@ -23,8 +23,9 @@ services:
       JVM_MINIMUM_MEMORY: 1024m
       JVM_MAXIMUM_MEMORY: 2048m
       ATL_TOMCAT_CONTEXTPATH: ""
-      # Jira 9 turns off plugin upload through UPM by default, Jira 10 also refuses jars Atlassian has not signed
-      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true -Datlassian.upm.signature.check.disabled=true"
+      # Jira 9 turns off plugin upload through UPM by default, Jira 10 also refuses jars Atlassian has not signed.
+      # The stand Keycloak has no https.
+      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true -Datlassian.upm.signature.check.disabled=true -Dkeycloak.sso.allow.http=true"
     extra_hosts: ["kc.local:host-gateway"]
     volumes: ["jira813:/var/atlassian/application-data/jira"]
     ports: ["${KCSSO_BIND:-127.0.0.1}:18013:8080"]

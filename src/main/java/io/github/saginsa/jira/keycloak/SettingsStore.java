@@ -15,6 +15,9 @@ public final class SettingsStore {
     public static final String DISABLE_PROPERTY = "keycloak.sso.disabled";
     public static final String DISABLE_FILE = "keycloak-sso.disabled";
 
+    /** Accept a plain http Keycloak address on the settings page (a closed network, a test stand). */
+    private static final String ALLOW_HTTP_PROPERTY = "keycloak.sso.allow.http";
+
     private SettingsStore() {
     }
 
@@ -25,7 +28,9 @@ public final class SettingsStore {
 
     public static Settings load() {
         Object v = ps().get(KEY);
-        return Settings.fromJson(v == null ? null : v.toString());
+        Settings s = Settings.fromJson(v == null ? null : v.toString());
+        SecretFile.apply(s);
+        return s;
     }
 
     public static void save(Settings s) {
@@ -39,6 +44,10 @@ public final class SettingsStore {
             s.mode = Mode.OFF;
         }
         return s;
+    }
+
+    static boolean httpAllowed() {
+        return Boolean.getBoolean(ALLOW_HTTP_PROPERTY);
     }
 
     public static boolean emergencyDisabled() {
