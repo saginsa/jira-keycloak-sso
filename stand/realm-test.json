@@ -28,7 +28,9 @@
    "redirectUris": [
     "http://localhost:18013/*",
     "http://localhost:18020/*",
-    "http://localhost:18094/*"
+    "http://localhost:18094/*",
+    "http://localhost:18912/*",
+    "http://localhost:18103/*"
    ],
    "webOrigins": [
     "+"

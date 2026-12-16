@@ -1,5 +1,6 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
 import com.atlassian.jira.component.ComponentAccessor;
 import com.atlassian.jira.user.ApplicationUser;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.util.Map;
 
 /** /plugins/servlet/keycloak/callback — Keycloak sends the user back here with ?code=…&state=… */
+@UnrestrictedAccess
 public class CallbackServlet extends HttpServlet {
 
     private static final Logger log = LoggerFactory.getLogger(CallbackServlet.class);

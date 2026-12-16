@@ -1,5 +1,7 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
+
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -9,6 +11,7 @@ import java.io.IOException;
  * /plugins/servlet/keycloak/loggedout[?portal=1] — where Keycloak sends the user after logout when Jira did not say
  * where to go. Shows the login page once without the automatic redirect, so logging out never logs you back in.
  */
+@UnrestrictedAccess
 public class LoggedOutServlet extends HttpServlet {
 
     @Override

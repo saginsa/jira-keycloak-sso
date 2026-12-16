@@ -10,6 +10,11 @@ Sign in to Jira Server / Data Center and to the Jira Service Management customer
 | 8.13 | 4.13 | 8 | yes |
 | 8.20 | 4.20 | 11 | yes |
 | 9.4 | 5.4 | 11 / 17 | yes |
+| 9.12 | 5.12 | 11 / 17 | yes |
+| 10.3 | 10.3 | 17 | yes |
+
+These are the long-term support lines. Jira 11 does not run this plugin: it moved from `javax.servlet` to
+`jakarta.servlet`, which needs a separate build.
 
 ## What it does
 
@@ -87,6 +92,12 @@ Settings are stored in the database and shared by all nodes. A sign-in in progre
 so the load balancer must use sticky sessions (Jira Data Center requires them anyway). The same holds for a portal logout
 waiting for the next login page to end the Keycloak session (kept on the node for 2 minutes).
 
+One limit: **a logout started in Keycloak may not reach Jira** on a cluster. Keycloak calls the back-channel address from
+its own server, without the user's cookies, so the load balancer gives the call to any node, and only the node that holds
+the session can end it. Signing in, and logging out of Jira or of the portal, are not affected.
+
+The checks run on a single node.
+
 ## Build
 
 ```
@@ -95,11 +106,11 @@ mvn -s build/settings.xml spotbugs:check   # after package; explained findings a
 ```
 
 `build/mvn.sh` does the same and can go through a SOCKS proxy (`SOCKS=host:port build/mvn.sh`).
-The jar is `target/jira-keycloak-sso-<version>.jar`; install it with *Manage apps → Upload app*. On Jira 9 upload is turned off by default: start Jira once with `-Dupm.plugin.upload.enabled=true`, or put the jar into `<jira-home>/plugins/installed-plugins` and restart.
+The jar is `target/jira-keycloak-sso-<version>.jar`; install it with *Manage apps → Upload app*. On Jira 9 and later upload is turned off by default: start Jira once with `-Dupm.plugin.upload.enabled=true` (Jira 10 also refuses apps not signed by Atlassian unless it runs with `-Datlassian.upm.signature.check.disabled=true`), or put the jar into `<jira-home>/plugins/installed-plugins` and restart.
 
 ## Test stand
 
-`stand/` holds a docker compose file with a Keycloak test realm and Jira Service Management 8.13 / 8.20 / 9.4,
+`stand/` holds a docker compose file with a Keycloak test realm and Jira Service Management 8.13 / 8.20 / 9.4 / 9.12 / 10.3,
 a script that walks through the Jira setup wizard (`setup_jira.py`, needs a
 [timebomb test license](https://developer.atlassian.com/platform/marketplace/timebomb-licenses-for-testing-server-apps/)),
 `install.sh` and the end-to-end checks `e2e.py` (modes, return paths, portal customers, refusals,
@@ -129,7 +140,7 @@ python3 attack.py http://localhost:18013
 python3 zap_check.py zap-out/zap-report.json # fails on a High or Medium alert that is not explained there
 ```
 
-GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20 and 9.4 before every release, weekly
+GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20, 9.4, 9.12 and 10.3 before every release, weekly
 and on pull requests that change the stand; *Run workflow* starts it by hand.
 
 ## Security

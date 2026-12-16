@@ -23,7 +23,8 @@ standlib.BASE = sys.argv[1].rstrip("/")
 from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
 
 KC = ISSUER.split("/realms/")[0]
-SERVICE = {"18013": "jira813", "18020": "jira820", "18094": "jira94"}[BASE.rsplit(":", 1)[1]]
+SERVICE = {"18013": "jira813", "18020": "jira820", "18094": "jira94", "18912": "jira912",
+           "18103": "jira103"}[BASE.rsplit(":", 1)[1]]
 URL = "http://%s:8080/plugins/servlet/keycloak/backchannel-logout" % SERVICE
 
 

@@ -8,6 +8,11 @@
 | 8.13 | 4.13 | 8 | да |
 | 8.20 | 4.20 | 11 | да |
 | 9.4 | 5.4 | 11 / 17 | да |
+| 9.12 | 5.12 | 11 / 17 | да |
+| 10.3 | 10.3 | 17 | да |
+
+Это выпуски с долгой поддержкой (LTS). На Jira 11 плагин не работает: она перешла с `javax.servlet` на
+`jakarta.servlet`, нужна отдельная сборка.
 
 ## Что умеет
 
@@ -64,7 +69,14 @@ OpenID Connect-клиент:
 ## Data Center
 
 Настройки хранятся в БД и общие для всех узлов. Незавершённый вход хранится в HTTP-сессии — балансировщику
-нужны «липкие» сессии (Jira Data Center их и так требует).
+нужны «липкие» сессии (Jira Data Center их и так требует). То же с выходом с портала, который ждёт следующей
+страницы входа, чтобы закончить сеанс Keycloak (2 минуты в памяти узла).
+
+Одно ограничение: в кластере **выход, начатый в Keycloak, может не дойти до Jira**. Keycloak обращается к Jira со своего
+сервера, без cookie пользователя, и балансировщик отдаёт запрос любому узлу, а закончить сессию может только тот, где она
+открыта. Вход, выход из Jira и выход с портала это не затрагивает.
+
+Проверки идут на одном узле.
 
 ## Сборка
 
@@ -74,11 +86,11 @@ mvn -s build/settings.xml spotbugs:check   # после package; разобра�
 ```
 
 `build/mvn.sh` делает то же и умеет ходить через SOCKS-прокси (`SOCKS=host:port build/mvn.sh`).
-Готовый файл — `target/jira-keycloak-sso-<версия>.jar`, ставится через *Управление приложениями → Загрузить приложение*. В Jira 9 загрузка по умолчанию выключена: запустите Jira с `-Dupm.plugin.upload.enabled=true` или положите jar в `<jira-home>/plugins/installed-plugins` и перезапустите.
+Готовый файл — `target/jira-keycloak-sso-<версия>.jar`, ставится через *Управление приложениями → Загрузить приложение*. В Jira 9 и новее загрузка по умолчанию выключена: запустите Jira с `-Dupm.plugin.upload.enabled=true` (Jira 10 ещё и не принимает приложения без подписи Atlassian, пока не задано `-Datlassian.upm.signature.check.disabled=true`) или положите jar в `<jira-home>/plugins/installed-plugins` и перезапустите.
 
 ## Стенд
 
-В `stand/` — docker compose с тестовым realm Keycloak и Jira Service Management 8.13 / 8.20 / 9.4,
+В `stand/` — docker compose с тестовым realm Keycloak и Jira Service Management 8.13 / 8.20 / 9.4 / 9.12 / 10.3,
 скрипт прохождения мастера установки Jira (`setup_jira.py`, нужна
 [timebomb-лицензия для тестов](https://developer.atlassian.com/platform/marketplace/timebomb-licenses-for-testing-server-apps/)),
 `install.sh` и сквозные проверки `e2e.py` (режимы, возврат на страницу, клиенты портала, отказы,
@@ -89,7 +101,7 @@ mvn -s build/settings.xml spotbugs:check   # после package; разобра�
 подделка входа (login CSRF), повтор кода, фиксация сессии, XSS и страница настроек. `zap.sh` — сканирование страниц
 плагина OWASP ZAP.
 
-Всё это GitHub Actions запускает сам (`stand/ci.sh`, workflow *Stand*) на Jira 8.13, 8.20 и 9.4: перед каждым выпуском,
+Всё это GitHub Actions запускает сам (`stand/ci.sh`, workflow *Stand*) на Jira 8.13, 8.20, 9.4, 9.12 и 10.3: перед каждым выпуском,
 раз в неделю и в pull request'ах, которые меняют стенд; вручную — кнопкой *Run workflow*.
 
 ## Безопасность

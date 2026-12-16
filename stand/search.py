@@ -50,8 +50,7 @@ check("Basic auth: not redirected", code == 200 and not to_keycloak(b), b.trail)
 
 # "remember me": only that cookie, no session
 b = Browser()
-b.go("/login.jsp?direct=1")
-b.go("/login.jsp", {"os_username": "admin", "os_password": "admin", "os_cookie": "true", "os_destination": "", "login": "Log In"})
+b.password_login("admin", "admin", remember=True)
 for c in list(b.jar):
     if c.name != "seraph.rememberme.cookie":
         b.jar.clear(c.domain, c.path, c.name)

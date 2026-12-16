@@ -40,7 +40,10 @@ class Browser:
     def one(self, url, data=None, headers=None):
         if url.startswith("/"):
             url = BASE + url
-        body = urllib.parse.urlencode(data).encode() if data is not None else None
+        if isinstance(data, str):
+            body = data.encode()
+        else:
+            body = urllib.parse.urlencode(data).encode() if data is not None else None
         r = urllib.request.Request(url, data=body, headers=dict({"User-Agent": self.ua}, **(headers or {})))
         try:
             resp = self.op.open(r, timeout=120)
@@ -67,9 +70,26 @@ class Browser:
             raise RuntimeError("no Keycloak login form")
         return self.go(html.unescape(m.group(1)), {"username": user, "password": PASSWORD, "credentialId": ""})
 
+    def password_login(self, user, password, remember=False):
+        """Jira's own sign-in with a password, as its login page does it."""
+        code, _, page = self.go("/login.jsp?direct=1")
+        if 'name="os_username"' in page:
+            form = {"os_username": user, "os_password": password, "os_destination": "", "login": "Log In"}
+            if remember:
+                form["os_cookie"] = "true"
+            return self.go("/login.jsp", form)
+        # Jira 10.2 and later: the login page is a script that calls this address (two-step verification)
+        return self.one("/rest/tsv/1.0/authenticate", json.dumps({"username": user, "password": password, "rememberMe": remember}),
+                        {"Content-Type": "application/json"})
+
     def myself(self):
         code, _, body, _ = self.one("/rest/api/2/myself", headers={"Accept": "application/json"})
         return json.loads(body).get("name") if code == 200 else None
+
+
+def standard_form(page):
+    """Is this Jira's own login page?"""
+    return 'name="os_username"' in page or "atlassian-authentication-plugin" in page
 
 
 results = []
@@ -82,8 +102,7 @@ def check(name, ok, detail=""):
 
 def configure(**kw):
     b = Browser()
-    code, url, page = b.go("/login.jsp?direct=1")
-    b.go("/login.jsp", {"os_username": "admin", "os_password": "admin", "os_destination": "", "login": "Log In"})
+    b.password_login("admin", "admin")
     code, url, page = b.go("/plugins/servlet/keycloak/admin")
     if "WebSudo" in url or "webSudoPassword" in page:
         tok = re.search(r'name="atl_token"[^>]*?value="([^"]+)"', page)

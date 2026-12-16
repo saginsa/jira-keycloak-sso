@@ -8,6 +8,8 @@ case $SERVICE in
   jira813) PORT=18013 ;;
   jira820) PORT=18020 ;;
   jira94) PORT=18094 ;;
+  jira912) PORT=18912 ;;
+  jira103) PORT=18103 ;;
   *) echo "unknown service: $SERVICE" >&2; exit 2 ;;
 esac
 BASE=http://localhost:$PORT
@@ -47,6 +49,8 @@ for _ in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:18181/.well-know
 run attack python3 attack.py "$BASE"
 kill $EVIL
 run down python3 down.py "$BASE"
+# 1.0.8 and older do not work on Jira 10 at all, so there is nothing to update from
+case $SERVICE:$OLD in jira103:*-1.0.[0-8].jar) echo "skipped upgrade: no older version for this Jira"; OLD= ;; esac
 [ -z "$OLD" ] || run upgrade python3 upgrade.py "$BASE" "$OLD" "$JAR"
 [ "$ZAP" != zap ] || { run "ZAP scan" ./zap.sh "$BASE" && run "ZAP report" python3 zap_check.py zap-out/zap-report.json; }
 

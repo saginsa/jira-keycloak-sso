@@ -1,5 +1,7 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.UnrestrictedAccess;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,6 +14,7 @@ import java.io.IOException;
  * /plugins/servlet/keycloak/login?return=/path  or  ?page=/login.jsp?os_destination=...
  * Works whenever the plugin is configured, even in mode OFF: admins can try it before switching it on.
  */
+@UnrestrictedAccess
 public class LoginServlet extends HttpServlet {
 
     private static final Logger log = LoggerFactory.getLogger(LoginServlet.class);

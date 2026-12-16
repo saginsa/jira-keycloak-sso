@@ -81,7 +81,14 @@ def step(get_path, overrides, form_id=None):
 state = wait_up()
 print("state:", state)
 if state == "FIRST_RUN":
-    url, page, _ = req("/")
+    # with a database given from outside (Jira 10, cluster) Jira creates the tables first and shows a "starting" page
+    for _ in range(120):
+        url, page, _ = req("/")
+        if "/secure/Setup" in url:
+            break
+        time.sleep(5)
+    else:
+        sys.exit("no setup wizard at %s: %s" % (url, re.sub(r"<[^>]+>|\s+", " ", page)[:500]))
     print("start page:", url)
     if "SetupMode" in url:
         url, page, _ = step("/secure/SetupMode!default.jspa", {"setupOption": "classic"})
@@ -117,6 +124,8 @@ if state == "FIRST_RUN":
         print("mail ->", url)
     state = wait_up()
     print("state:", state)
+    if state != "RUNNING":
+        sys.exit("the setup wizard is not finished, last page %s: %s" % (url, re.sub(r"<[^>]+>|\s+", " ", page)[:500]))
 
 AUTH = "Basic " + base64.b64encode(b"admin:admin").decode()
 

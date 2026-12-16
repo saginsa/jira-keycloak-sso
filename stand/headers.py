@@ -12,7 +12,7 @@ import urllib.parse
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import BASE, ISSUER, Browser, check, configure, results  # noqa: E402
+from standlib import BASE, ISSUER, Browser, check, configure, results, standard_form  # noqa: E402
 
 DEFAULT = "User-Agent: Mattermost-Bot\nUser-Agent: ms-office"
 BOT = "Mattermost-Bot/1.1"
@@ -40,7 +40,7 @@ configure(noRedirectRules=DEFAULT)
 
 b = Browser(BOT)
 code, url, page = b.go(PAGE)
-check("Mattermost bot: standard Jira login page, never Keycloak", code == 200 and 'name="os_username"' in page
+check("Mattermost bot: standard Jira login page, never Keycloak", code == 200 and standard_form(page)
       and not touched_keycloak(b), b.trail)
 check("... no sign-in started for it (no session cookie from the plugin)",
       not any("/plugins/servlet/keycloak" in u for _, u in b.trail), b.trail)
@@ -63,7 +63,7 @@ for name, ua in (("Chrome", CHROME), ("stand client", "kcsso-e2e")):
 b = Browser(BOT)
 code, url, page = b.go("/plugins/servlet/keycloak/login?return=" + urllib.parse.quote(PAGE))
 check("bot on the sign-in button address: standard form, return path kept",
-      code == 200 and 'name="os_username"' in page and not url.startswith(ISSUER) and "ViewProfile" in urllib.parse.unquote(url), b.trail)
+      code == 200 and standard_form(page) and not url.startswith(ISSUER) and "ViewProfile" in urllib.parse.unquote(url), b.trail)
 
 b = Browser(BOT)
 code, url, page = b.go("/servicedesk/customer/user/login")

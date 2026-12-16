@@ -16,7 +16,7 @@ import urllib.request
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
+from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in, standard_form  # noqa: E402
 
 print("== Jira", BASE)
 configure()
@@ -49,7 +49,7 @@ for user, what, needle in [("carol", "deactivated", "carol"), ("dave", "no Jira 
     b, code, url, page, kc = sign_in("/login.jsp", user)
     check("%s refused (%s)" % (user, what), b.myself() is None and code in (403, 400) and needle in page, (code, url))
     code2, url2, page2 = b.go("/login.jsp")
-    check("after refusal the standard form is shown once", code2 == 200 and "login-form" in page2 and not url2.startswith(ISSUER),
+    check("after refusal the standard form is shown once", code2 == 200 and standard_form(page2) and not url2.startswith(ISSUER),
           (code2, url2))
     b.go("/login.jsp")
     check("... and then AUTO again", any(u.startswith(ISSUER) for _, u in b.trail), b.trail)
@@ -57,8 +57,8 @@ for user, what, needle in [("carol", "deactivated", "carol"), ("dave", "no Jira 
 # 6. ?direct=1 opens the form and password login still works
 b = Browser()
 code, url, page = b.go("/login.jsp?direct=1")
-check("direct=1 shows the standard form", code == 200 and "login-form" in page, (code, url))
-b.go("/login.jsp", {"os_username": "alice", "os_password": "jira-local-pw", "os_destination": "", "login": "Log In"})
+check("direct=1 shows the standard form", code == 200 and standard_form(page), (code, url))
+b.password_login("alice", "jira-local-pw")
 check("password login with the form works", b.myself() == "alice")
 code, url, page = Browser().go("/servicedesk/customer/user/login?direct=1")
 check("portal direct=1 shows the portal login", code == 200 and not url.startswith(ISSUER), (code, url))
