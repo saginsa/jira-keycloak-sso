@@ -27,7 +27,7 @@ run() {
 python3 license.py > license-ci.txt || exit 1
 run containers docker compose up -d keycloak "$SERVICE" || exit 1
 run "Jira setup" python3 setup_jira.py "$BASE" license-ci.txt || exit 1
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   curl -sf -o /dev/null http://localhost:18180/realms/test/.well-known/openid-configuration && break
   sleep 3
 done
