@@ -46,16 +46,10 @@ def signs_in():
     return b.myself() == "alice", (code, url)
 
 
-def audit():
-    """The newest audit records as text; Jira writes them in the background."""
-    b = Browser()
-    b.password_login("admin", "admin")
-    code, _, body, _ = b.one("/rest/auditing/1.0/events?limit=50", headers={"Accept": "application/json"})
+def audit(b):
+    """The newest audit records. One session for all calls: Jira 10.3 writes a record for every administrator's login."""
+    code, _, body, _ = b.one("/rest/auditing/1.0/events?limit=1000", headers={"Accept": "application/json"})
     return json.loads(body).get("entities", []) if code == 200 else [{"error": code, "body": body[:200]}]
-
-
-def changes():
-    return [e for e in audit() if "Keycloak SSO" in json.dumps(e.get("type", {}))]
 
 
 print("== Jira", BASE)
@@ -72,17 +66,20 @@ configure(issuer=ISSUER + "/", clientSecret="")
 check("the same address (a slash at the end) keeps the saved secret", *signs_in())
 
 # ---------------------------------------------------------------- audit log
-before = len(changes())
-configure(buttonText="Audit check", clientSecret="another-" + SECRET)
-for _ in range(20):
-    found = changes()
-    if len(found) > before:
+mark = "Audit check %d" % time.time()
+configure(buttonText=mark, clientSecret="another-" + SECRET)
+auditor = Browser()
+auditor.password_login("admin", "admin")
+for _ in range(20):  # Jira writes the records in the background
+    records = audit(auditor)
+    found = [e for e in records if mark in json.dumps(e)]
+    if found:
         break
     time.sleep(1)
-text = json.dumps(found[0]) if found else json.dumps(audit()[:2])
-check("a change is in Jira's audit log", len(found) > before, text)
-check("... with the administrator, the field and its new value", '"admin"' in text.lower() and "Audit check" in text, text)
-check("... the secret is named as changed, without its value", "new value" in text and SECRET not in json.dumps(found), text)
+text = json.dumps(found[0]) if found else "%d records, the newest: %s" % (len(records), json.dumps(records[:2]))
+check("a change is in Jira's audit log", bool(found) and "Keycloak SSO" in json.dumps(found[0]["type"]), text)
+check("... with the administrator, the field and its new value", bool(found) and '"admin"' in text.lower(), text)
+check("... the secret is named as changed, without its value", "new value" in text and SECRET not in json.dumps(records), text)
 check("control: with the wrong saved secret nobody signs in", not signs_in()[0])
 
 # ---------------------------------------------------------------- the secret in a file
