@@ -101,14 +101,15 @@ The jar is `target/jira-keycloak-sso-<version>.jar`; install it with *Manage app
 `stand/` holds a docker compose file with a Keycloak test realm and Jira Service Management 8.13 / 8.20 / 9.4,
 a script that walks through the Jira setup wizard (`setup_jira.py`, needs a
 [timebomb test license](https://developer.atlassian.com/platform/marketplace/timebomb-licenses-for-testing-server-apps/)),
-`install.sh` and the end-to-end checks `e2e.py` (34 checks: modes, return paths, portal customers, refusals,
+`install.sh` and the end-to-end checks `e2e.py` (modes, return paths, portal customers, refusals,
 `?direct=1`, password and REST logins, logout).
 
 ```
 cd stand
 docker compose up -d keycloak jira813
-python3 setup_jira.py http://localhost:18013 license.txt
-./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.5.jar
+python3 license.py > license-jsm.txt         # the 3-hour test license from Atlassian's page
+python3 setup_jira.py http://localhost:18013 license-jsm.txt
+./install.sh http://localhost:18013 ../target/jira-keycloak-sso-<version>.jar
 python3 e2e.py http://localhost:18013
 python3 search.py http://localhost:18013    # links to an issue search, opened without a sign-in
 python3 returns.py http://localhost:18013   # landing pages: Office links, lost sign-ins, full addresses
@@ -116,7 +117,7 @@ python3 down.py http://localhost:18013      # Keycloak stopped: standard form
 python3 headers.py http://localhost:18013   # bots and Office by request headers, refused rules
 ```
 
-Attack checks (73): `attack.py` with `evil_idp.py`, a forged identity provider that hands out unsigned, wrongly
+Attack checks: `attack.py` with `evil_idp.py`, a forged identity provider that hands out unsigned, wrongly
 signed, foreign, expired and replayed ID tokens; plus open redirects, header injection, login CSRF, code reuse,
 session fixation, XSS and the settings page. `zap.sh` runs an OWASP ZAP scan of the plugin's pages.
 
@@ -124,7 +125,11 @@ session fixation, XSS and the settings page. `zap.sh` runs an OWASP ZAP scan of 
 python3 evil_idp.py &
 python3 attack.py http://localhost:18013
 ./zap.sh http://localhost:18013
+python3 zap_check.py zap-out/zap-report.json # fails on a High or Medium alert that is not explained there
 ```
+
+GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20 and 9.4 before every release, weekly
+and on pull requests that change the stand; *Run workflow* starts it by hand.
 
 ## Security
 

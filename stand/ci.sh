@@ -43,6 +43,7 @@ run headers python3 headers.py "$BASE"
 run backchannel python3 backchannel.py "$BASE"
 python3 evil_idp.py > evil_idp.log 2>&1 &
 EVIL=$!
+for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:18181/.well-known/openid-configuration && break; sleep 1; done
 run attack python3 attack.py "$BASE"
 kill $EVIL
 run down python3 down.py "$BASE"
