@@ -16,7 +16,8 @@ Sign in to Jira Server / Data Center and to the Jira Service Management customer
 - **Three modes**, switchable at any time:
   - **Off** — the standard Jira login form only;
   - **Button** — a "Sign in with Keycloak" button above the standard form (Jira login page, dashboard login gadget, JSM portal);
-  - **Automatic redirect** — the login page goes straight to Keycloak.
+  - **Automatic redirect** — the login page goes straight to Keycloak. So do, for anonymous visitors, the dashboard and
+    the issue search (`/issues/?jql=...`, which Jira otherwise shows empty instead of asking to sign in); each has a checkbox.
 - **The standard form is always reachable**: add `?direct=1` to the login address
   (`/login.jsp?direct=1`, `/servicedesk/customer/user/login?direct=1`); it stays for 15 minutes.
   After a failed Keycloak sign-in the standard form is shown once, so there is no redirect loop.
@@ -109,6 +110,7 @@ docker compose up -d keycloak jira813
 python3 setup_jira.py http://localhost:18013 license.txt
 ./install.sh http://localhost:18013 ../target/jira-keycloak-sso-1.0.5.jar
 python3 e2e.py http://localhost:18013
+python3 search.py http://localhost:18013    # links to an issue search, opened without a sign-in
 python3 returns.py http://localhost:18013   # landing pages: Office links, lost sign-ins, full addresses
 python3 down.py http://localhost:18013      # Keycloak stopped: standard form
 python3 headers.py http://localhost:18013   # bots and Office by request headers, refused rules

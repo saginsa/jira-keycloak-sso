@@ -55,6 +55,11 @@ public final class Paths {
         return PORTAL_LOGIN.matcher(path).matches();
     }
 
+    /** The issue navigator; /secure/IssueNavigator.jspa redirects to it. */
+    public static boolean isIssueSearch(String path) {
+        return "/issues/".equals(path) || "/issues".equals(path);
+    }
+
     /** Where to go after login, from a login page address (path + parameters). */
     public static String returnFromLoginPage(String path, Map<String, String> params) {
         Matcher m = PORTAL_LOGIN.matcher(path);
