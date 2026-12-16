@@ -4,7 +4,7 @@ This plugin signs people in to Jira, so security reports are welcome and taken s
 
 ## Reporting a vulnerability
 
-Please report privately through GitHub: **Security → Report a vulnerability** on this repository
+Please report privately through GitHub: [Report a vulnerability](https://github.com/saginsa/jira-keycloak-sso/security/advisories/new)
 (private vulnerability reporting is on). Do not open a public issue for it.
 
 Say which version and Jira version you use and how to reproduce. You will get an answer within a few days.
