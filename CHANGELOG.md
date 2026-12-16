@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7
+
+- **Links to an issue search sign the visitor in.** Jira opens `/issues/?jql=...` to anonymous visitors and shows
+  "no issues were found", so a link from a mail or a report looked broken until the user noticed the "Log in" link.
+  In the automatic mode such a visitor now goes to Keycloak and comes back to the same search. Bots and Office
+  applications from "Requests not to send to Keycloak", background requests, "remember me", Basic auth and tokens are
+  not affected. New checkbox on the settings page, on by default; after an update it takes the value of the same
+  checkbox for the dashboard, so a Jira open to anonymous visitors stays open.
+
 ## 1.0.6
 
 - **Logging out of the JSM portal logs out.** The portal logs out with a background request (XHR) and then opens its

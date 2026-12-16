@@ -51,6 +51,7 @@ public class AdminServlet extends HttpServlet {
         s.buttonText = trim(req.getParameter("buttonText"));
         s.portal = "1".equals(req.getParameter("portal"));
         s.autoOnDashboard = "1".equals(req.getParameter("autoOnDashboard"));
+        s.autoOnSearch = "1".equals(req.getParameter("autoOnSearch"));
         s.keycloakLogout = "1".equals(req.getParameter("keycloakLogout"));
         s.rememberMe = "1".equals(req.getParameter("rememberMe"));
         s.allowRules = req.getParameter("allowRules") == null ? "" : req.getParameter("allowRules").trim();
@@ -171,6 +172,7 @@ public class AdminServlet extends HttpServlet {
         b.append("<fieldset class=\"group\"><legend><span>").append(Web.esc(Web.t("kcsso.admin.options"))).append("</span></legend>");
         check(b, "portal", s.portal, Web.t("kcsso.admin.portal"));
         check(b, "autoOnDashboard", s.autoOnDashboard, Web.t("kcsso.admin.autoOnDashboard"));
+        check(b, "autoOnSearch", s.autoOnSearch, Web.t("kcsso.admin.autoOnSearch"));
         check(b, "keycloakLogout", s.keycloakLogout, Web.t("kcsso.admin.keycloakLogout"));
         check(b, "rememberMe", s.rememberMe, Web.t("kcsso.admin.rememberMe"));
         b.append("</fieldset>");

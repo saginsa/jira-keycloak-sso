@@ -22,6 +22,8 @@ public final class Settings {
     public boolean portal = true;
     /** In AUTO mode, send anonymous visitors of the dashboard straight to Keycloak too. */
     public boolean autoOnDashboard = true;
+    /** In AUTO mode, send anonymous visitors of the issue search to Keycloak too. */
+    public boolean autoOnSearch = true;
     /** After a Jira logout, also end the Keycloak session. */
     public boolean keycloakLogout = true;
     /** Set Jira's "remember me" cookie after a Keycloak login. */
@@ -55,6 +57,7 @@ public final class Settings {
         m.put("buttonText", buttonText);
         m.put("portal", portal);
         m.put("autoOnDashboard", autoOnDashboard);
+        m.put("autoOnSearch", autoOnSearch);
         m.put("keycloakLogout", keycloakLogout);
         m.put("rememberMe", rememberMe);
         m.put("allowRules", allowRules);
@@ -79,6 +82,8 @@ public final class Settings {
             s.buttonText = str(m, "buttonText", s.buttonText);
             s.portal = bool(m, "portal", s.portal);
             s.autoOnDashboard = bool(m, "autoOnDashboard", s.autoOnDashboard);
+            // Saved by 1.0.6 or earlier: a Jira open to anonymous visitors has the dashboard redirect off, keep its search open too.
+            s.autoOnSearch = bool(m, "autoOnSearch", s.autoOnDashboard);
             s.keycloakLogout = bool(m, "keycloakLogout", s.keycloakLogout);
             s.rememberMe = bool(m, "rememberMe", s.rememberMe);
             s.allowRules = str(m, "allowRules", s.allowRules);

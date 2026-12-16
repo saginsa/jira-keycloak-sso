@@ -37,6 +37,13 @@
         <dispatcher>REQUEST</dispatcher>
     </servlet-filter>
 
+    <!-- after Jira's own authentication, so that "remember me", Basic auth and tokens count as signed in -->
+    <servlet-filter key="openPageFilter" name="Keycloak SSO: issue search" class="io.github.saginsa.jira.keycloak.OpenPageFilter"
+                    location="before-decoration" weight="100">
+        <url-pattern>/issues/*</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+    </servlet-filter>
+
     <servlet-filter key="logoutFilter" name="Keycloak SSO: logout" class="io.github.saginsa.jira.keycloak.LogoutFilter"
                     location="before-login" weight="100">
         <url-pattern>/logout</url-pattern>

@@ -97,7 +97,7 @@ def configure(**kw):
         raise RuntimeError("admin page not reachable: %s %s" % (code, url))
     data = {"atl_token": tok.group(1), "mode": "AUTO", "issuer": ISSUER, "clientId": "jira",
             "clientSecret": "local-test-secret", "scopes": "openid profile email", "usernameClaim": "preferred_username",
-            "buttonText": "", "portal": "1", "autoOnDashboard": "1", "keycloakLogout": "1",
+            "buttonText": "", "portal": "1", "autoOnDashboard": "1", "autoOnSearch": "1", "keycloakLogout": "1",
             "allowRules": "", "denyRules": "groups = contractors"}
     data.update({k: v for k, v in kw.items() if v is not None})
     for k in [k for k, v in kw.items() if v is None]:
