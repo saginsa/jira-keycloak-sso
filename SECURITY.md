@@ -30,7 +30,8 @@ gh attestation verify jira-keycloak-sso-<version>.jar --repo saginsa/jira-keyclo
 - Every push: CodeQL (security-extended queries) on the Java, JavaScript and workflow code; Dependabot watches the
   bundled library (nimbus-jose-jwt) and the GitHub Actions used.
 - Before a release and weekly, in GitHub Actions (nothing is released if it fails): `stand/e2e.py` (normal use) and
-  `stand/attack.py` (attacks) on the docker stand with Jira 8.13, 8.20, 9.4, 9.12 and 10.3. `attack.py` uses `stand/evil_idp.py`, a forged identity provider, to check that unsigned, wrongly
+  `stand/attack.py` (attacks) on the docker stand with Jira 8.13, 8.20, 9.4, 9.12 and 10.3
+  (`e2e.py` and `cluster.py` also on a two-node cluster). `attack.py` uses `stand/evil_idp.py`, a forged identity provider, to check that unsigned, wrongly
   signed, foreign, expired or replayed ID tokens sign nobody in; it also tries open redirects through the return
   address, header injection, login CSRF with someone else's callback, code reuse, session fixation, XSS on the error
   page and access to the settings page without the right permission or XSRF token.

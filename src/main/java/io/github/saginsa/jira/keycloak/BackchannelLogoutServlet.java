@@ -42,9 +42,12 @@ public class BackchannelLogoutServlet extends HttpServlet {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        String sid = str(cs.getClaim("sid"));
-        int n = Sessions.logout(sid, sid == null ? cs.getSubject() : null);
-        log.info("Keycloak back-channel logout: {} Jira session(s) ended", n);
+        String key = Sessions.key(str(cs.getClaim("sid")), cs.getSubject());
+        if (key != null) {
+            int n = Sessions.logout(key);
+            ClusterLogout.tellOthers(key);
+            log.info("Keycloak back-channel logout: {} Jira session(s) ended on this node", n);
+        }
         resp.setStatus(HttpServletResponse.SC_OK);
     }
 

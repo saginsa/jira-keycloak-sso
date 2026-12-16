@@ -8,8 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Jira sessions opened through Keycloak, by Keycloak session id (sid) and by subject (sub), so that a back-channel
- * logout from Keycloak can end them. In memory of this node only: Jira Server, or a Data Center cluster where
- * Keycloak's call reaches the node that holds the session. Sessions opened before a plugin update are not known.
+ * logout from Keycloak can end them. In memory of the node that holds the session; on a Data Center cluster a logout
+ * reaches it through {@link ClusterLogout}. Sessions opened before a plugin update are not known.
  * The references are strong on purpose: Jira gives a plugin a wrapper made for one request, nothing else holds it, and
  * a weak reference to it is gone with the next garbage collection while the session itself lives on.
  * Ended sessions are dropped every few minutes.
@@ -24,6 +24,7 @@ final class Sessions {
     }
 
     static void register(String sid, String sub, HttpSession session) {
+        ClusterLogout.listen();
         add("sid:" + sid, session);
         add("sub:" + sub, session);
         long now = System.currentTimeMillis();
@@ -53,11 +54,17 @@ final class Sessions {
         });
     }
 
-    /** Ends the Jira sessions of this Keycloak session (sid) or, without sid, of this user (sub). Returns how many. */
-    static int logout(String sid, String sub) {
-        List<HttpSession> l = sid != null && !sid.isEmpty()
-                ? BY_KEY.remove("sid:" + sid)
-                : (sub != null && !sub.isEmpty() ? BY_KEY.remove("sub:" + sub) : null);
+    /** What a logout ends: this Keycloak session (sid) or, without sid, all of this user (sub); null without both. */
+    static String key(String sid, String sub) {
+        if (sid != null && !sid.isEmpty()) {
+            return "sid:" + sid;
+        }
+        return sub != null && !sub.isEmpty() ? "sub:" + sub : null;
+    }
+
+    /** Ends the Jira sessions with this key on this node. Returns how many. */
+    static int logout(String key) {
+        List<HttpSession> l = BY_KEY.remove(key);
         int n = 0;
         if (l != null) {
             for (HttpSession s : l) {

@@ -1,0 +1,46 @@
+# Data Center cluster: two Jira nodes, a shared home, PostgreSQL and a load balancer with sticky sessions. On top of
+# docker-compose.yml, see ci.sh:
+#   export COMPOSE_FILE=docker-compose.yml:docker-compose.cluster.yml
+#   docker compose up -d keycloak node1 lb      (then the setup wizard and the plugin, then node2)
+services:
+  # a new volume belongs to root, Jira runs as 2001
+  shared-owner:
+    image: postgres:15-alpine
+    entrypoint: ["chown", "2001:2001", "/shared"]
+    volumes: ["shared:/shared"]
+
+  node1: &node
+    image: atlassian/jira-servicemanagement:5.12.34
+    hostname: node1
+    environment: &nodeenv
+      JVM_MINIMUM_MEMORY: 1024m
+      JVM_MAXIMUM_MEMORY: 2048m
+      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true -Datlassian.upm.signature.check.disabled=true"
+      CLUSTERED: "true"
+      JIRA_NODE_ID: node1
+      JIRA_SHARED_HOME: /var/atlassian/shared
+      ATL_JDBC_URL: jdbc:postgresql://db:5432/jira
+      ATL_JDBC_USER: jira
+      ATL_JDBC_PASSWORD: jira
+      ATL_DB_DRIVER: org.postgresql.Driver
+      ATL_DB_TYPE: postgres72
+    extra_hosts: ["kc.local:host-gateway"]
+    volumes: ["shared:/var/atlassian/shared"]
+    depends_on:
+      db: {condition: service_healthy}
+      shared-owner: {condition: service_completed_successfully}
+
+  node2:
+    <<: *node
+    hostname: node2
+    environment:
+      <<: *nodeenv
+      JIRA_NODE_ID: node2
+
+  lb:
+    image: haproxy:3.0-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["${KCSSO_BIND:-127.0.0.1}:18200:8080"]
+
+volumes:
+  shared:

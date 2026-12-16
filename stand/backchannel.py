@@ -15,30 +15,15 @@ import subprocess
 import sys
 import time
 import urllib.parse
-import urllib.request
 
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
+from standlib import BASE, ISSUER, Browser, check, configure, kc, results, sessions_of, sign_in  # noqa: E402
 
-KC = ISSUER.split("/realms/")[0]
 SERVICE = {"18013": "jira813", "18020": "jira820", "18094": "jira94", "18912": "jira912",
            "18103": "jira103"}[BASE.rsplit(":", 1)[1]]
 URL = "http://%s:8080/plugins/servlet/keycloak/backchannel-logout" % SERVICE
-
-
-def kc(method, path, body=None):
-    t = json.load(urllib.request.urlopen(urllib.request.Request(
-        KC + "/realms/master/protocol/openid-connect/token",
-        data=urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli",
-                                     "username": "admin", "password": "admin"}).encode())))["access_token"]
-    r = urllib.request.Request(KC + "/admin/realms/test" + path, method=method,
-                               data=json.dumps(body).encode() if body is not None else None,
-                               headers={"Authorization": "Bearer " + t, "Content-Type": "application/json"})
-    with urllib.request.urlopen(r) as x:
-        data = x.read()
-        return json.loads(data) if data else None
 
 
 def gc():
@@ -55,11 +40,6 @@ def post(token):
     return Browser().one("/plugins/servlet/keycloak/backchannel-logout", {"logout_token": token})[0]
 
 
-def sid_of(user):
-    uid = kc("GET", "/users?exact=true&username=" + user)[0]["id"]
-    return uid, kc("GET", "/users/%s/sessions" % uid)
-
-
 print("== Jira", BASE)
 configure()
 client = kc("GET", "/clients?clientId=jira")[0]
@@ -69,12 +49,12 @@ client["frontchannelLogout"] = False
 kc("PUT", "/clients/" + client["id"], client)
 
 for u in ("alice", "bob"):
-    uid, _ = sid_of(u)
+    uid, _ = sessions_of(u)
     kc("POST", "/users/%s/logout" % uid)
 alice, _, _, _, _ = sign_in("/login.jsp", "alice")
 bob, _, _, _, _ = sign_in("/servicedesk/customer/portal/1", "bob")
 check("alice and bob signed in", alice.myself() == "alice" and bob.myself() == "bob")
-uid, sessions = sid_of("alice")
+uid, sessions = sessions_of("alice")
 sid = sessions[0]["id"] if sessions else ""
 check("alice has exactly one Keycloak session", len(sessions) == 1, sessions)
 
