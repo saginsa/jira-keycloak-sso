@@ -64,6 +64,7 @@ run e2e python3 e2e.py "$BASE"
 run search python3 search.py "$BASE"
 run returns python3 returns.py "$BASE"
 run headers python3 headers.py "$BASE"
+run settings python3 settings.py "$BASE"
 run backchannel python3 backchannel.py "$BASE"
 python3 evil_idp.py > evil_idp.log 2>&1 &
 EVIL=$!

@@ -1,5 +1,6 @@
 package io.github.saginsa.jira.keycloak;
 
+import com.atlassian.annotations.security.SystemAdminOnly;
 import com.atlassian.annotations.security.UnrestrictedAccess;
 import com.atlassian.jira.component.ComponentAccessor;
 import com.atlassian.jira.security.xsrf.XsrfTokenGenerator;
@@ -14,7 +15,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /** /plugins/servlet/keycloak/admin — settings page, system administrators only (with WebSudo). */
-@UnrestrictedAccess // open for Jira, allowed() lets in system administrators only
+@UnrestrictedAccess // opening the page: allowed() sends visitors to the login form and lets in system administrators only
 public class AdminServlet extends HttpServlet {
 
     @Override
@@ -26,6 +27,7 @@ public class AdminServlet extends HttpServlet {
     }
 
     @Override
+    @SystemAdminOnly // Jira 10 checks it itself, before and besides allowed()
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         if (!allowed(req, resp)) {
             return;
@@ -41,9 +43,15 @@ public class AdminServlet extends HttpServlet {
         s.issuer = trim(req.getParameter("issuer"));
         s.clientId = trim(req.getParameter("clientId"));
         String secret = req.getParameter("clientSecret");
-        s.clientSecret = secret == null || secret.isEmpty() ? old.clientSecret : secret.trim();
-        if ("1".equals(req.getParameter("clearSecret"))) {
+        boolean secretTyped = secret != null && !secret.trim().isEmpty();
+        boolean secretCleared = "1".equals(req.getParameter("clearSecret"));
+        s.secretFile = old.secretFile;
+        if (s.secretFile != null) {
+            s.clientSecret = old.clientSecret; // the file decides, the form has no field for it
+        } else if (secretCleared) {
             s.clientSecret = "";
+        } else {
+            s.clientSecret = secretTyped ? secret.trim() : old.clientSecret;
         }
         s.scopes = trim(req.getParameter("scopes"));
         s.usernameClaim = trim(req.getParameter("usernameClaim"));
@@ -61,6 +69,19 @@ public class AdminServlet extends HttpServlet {
         s.noRedirectRules = req.getParameter("noRedirectRules") == null ? "" : req.getParameter("noRedirectRules").trim();
 
         String error = null;
+        // Only for a new address: with the old one everything else, switching off first of all, must still save.
+        if (!s.issuer.isEmpty() && !s.issuerNormalized().equals(old.issuerNormalized())) {
+            String problem = Settings.addressProblem(s.issuer, SettingsStore.httpAllowed());
+            if (problem != null) {
+                error = Web.t(problem);
+            } else if (old.hasSavedSecret() && !secretTyped && !secretCleared) {
+                error = Web.t("kcsso.admin.secret.again"); // the saved secret is not sent to another server unasked
+            }
+            if (error != null) {
+                render(req, resp, s, null, error);
+                return;
+            }
+        }
         try {
             new ClaimRules(s.allowRules);
             new ClaimRules(s.denyRules);
@@ -99,6 +120,8 @@ public class AdminServlet extends HttpServlet {
             return;
         }
         SettingsStore.save(s);
+        AuditLog.settingsChanged(ComponentAccessor.getJiraAuthenticationContext().getLoggedInUser().getUsername(),
+                Settings.changes(old, s));
         render(req, resp, s, Web.t("kcsso.admin.saved") + (check == null ? "" : " " + check), null);
     }
 
@@ -158,15 +181,7 @@ public class AdminServlet extends HttpServlet {
 
         text(b, "issuer", Web.t("kcsso.admin.issuer"), s.issuer, "https://sso.example.com/realms/example", Web.t("kcsso.admin.issuer.desc"));
         text(b, "clientId", Web.t("kcsso.admin.clientId"), s.clientId, "jira", null);
-        b.append("<div class=\"field-group\"><label for=\"clientSecret\">").append(Web.esc(Web.t("kcsso.admin.clientSecret"))).append("</label>")
-                .append("<input class=\"text long-field\" type=\"password\" id=\"clientSecret\" name=\"clientSecret\" autocomplete=\"new-password\" placeholder=\"")
-                .append(Web.esc(s.clientSecret.isEmpty() ? "" : Web.t("kcsso.admin.secret.set"))).append("\"/>")
-                .append("<div class=\"description\">").append(Web.esc(Web.t("kcsso.admin.secret.desc"))).append("</div>");
-        if (!s.clientSecret.isEmpty()) {
-            b.append("<div class=\"checkbox\"><input class=\"checkbox\" type=\"checkbox\" name=\"clearSecret\" id=\"clearSecret\" value=\"1\"/><label for=\"clearSecret\">")
-                    .append(Web.esc(Web.t("kcsso.admin.secret.clear"))).append("</label></div>");
-        }
-        b.append("</div>");
+        secret(b, s);
         text(b, "scopes", Web.t("kcsso.admin.scopes"), s.scopes, "openid profile email", null);
         text(b, "usernameClaim", Web.t("kcsso.admin.usernameClaim"), s.usernameClaim, "preferred_username", Web.t("kcsso.admin.usernameClaim.desc"));
         text(b, "buttonText", Web.t("kcsso.admin.buttonText"), s.buttonText, Web.t("kcsso.button.default"), null);
@@ -203,6 +218,27 @@ public class AdminServlet extends HttpServlet {
 
     private static String msg(String type, String text) {
         return "<div class=\"aui-message aui-message-" + type + "\"><p>" + Web.esc(text) + "</p></div>";
+    }
+
+    private static void secret(StringBuilder b, Settings s) {
+        b.append("<div class=\"field-group\"><label for=\"clientSecret\">").append(Web.esc(Web.t("kcsso.admin.clientSecret"))).append("</label>");
+        if (s.secretFile != null) {
+            b.append("<span class=\"field-value\" id=\"clientSecret\"><code>").append(Web.esc(s.secretFile)).append("</code></span>")
+                    .append("<div class=\"description\">").append(Web.esc(Web.t("kcsso.admin.secret.file"))).append("</div>");
+            if (s.clientSecret.isEmpty()) {
+                b.append("<div class=\"error\">").append(Web.esc(Web.t("kcsso.admin.secret.file.bad"))).append("</div>");
+            }
+            b.append("</div>");
+            return;
+        }
+        b.append("<input class=\"text long-field\" type=\"password\" id=\"clientSecret\" name=\"clientSecret\" autocomplete=\"new-password\" placeholder=\"")
+                .append(Web.esc(s.clientSecret.isEmpty() ? "" : Web.t("kcsso.admin.secret.set"))).append("\"/>")
+                .append("<div class=\"description\">").append(Web.esc(Web.t("kcsso.admin.secret.desc"))).append("</div>");
+        if (!s.clientSecret.isEmpty()) {
+            b.append("<div class=\"checkbox\"><input class=\"checkbox\" type=\"checkbox\" name=\"clearSecret\" id=\"clearSecret\" value=\"1\"/><label for=\"clearSecret\">")
+                    .append(Web.esc(Web.t("kcsso.admin.secret.clear"))).append("</label></div>");
+        }
+        b.append("</div>");
     }
 
     private static void text(StringBuilder b, String name, String label, String value, String placeholder, String desc) {

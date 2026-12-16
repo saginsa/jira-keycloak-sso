@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.10
+
+The settings page was compared with Atlassian's
+[security requirements for Data Center apps](https://developer.atlassian.com/platform/marketplace/security-requirements-dc/).
+
+- **The client secret can live in a file on the server** instead of the Jira database, where every dump, replica and test
+  copy carries it: `keycloak-sso.secret` in the Jira home or the file named by `-Dkeycloak.sso.secret.file`. It works at once,
+  without a restart; the next save of the settings removes the copy from the database. Without the file nothing changes.
+- **Changes of the settings are in Jira's audit log**: who, when, which fields, old and new values. The secret is only named
+  as changed.
+- **A new realm URL needs the client secret typed again**, so the saved one is not sent to another server, and must be https.
+  Plain http is accepted for localhost or with `-Dkeycloak.sso.allow.http=true`. An address saved earlier keeps working.
+- Jira 10 itself now also refuses saving the settings to everybody but system administrators.
+
 ## 1.0.9
 
 - **Jira 10.3.** The plugin did not work there: Jira 10 lets anonymous visitors only into the servlets and filters that

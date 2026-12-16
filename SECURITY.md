@@ -22,6 +22,12 @@ the tagged commit, and a CycloneDX list of the libraries inside (`*.cdx.json`):
 gh attestation verify jira-keycloak-sso-<version>.jar --repo saginsa/jira-keycloak-sso
 ```
 
+## The client secret
+
+It is never sent back to the browser, never logged, and is saved in the Jira database in plain text: Jira 8 gives apps no
+storage for secrets, and a key kept next to the data would protect nothing. Keep it in a file on the server instead, see
+"Client secret in a file" in the README.
+
 ## What is checked
 
 - Every push: unit tests of what decides who gets in and where they land (ID and logout tokens, return addresses,
