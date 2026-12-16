@@ -1,5 +1,5 @@
-# Test stand: Keycloak with a test realm + Jira Service Management (Jira 8.13 / 8.20 / 9.4), one Jira at a time:
-#   docker compose up -d keycloak jira813      (or jira820 / jira94)
+# Test stand: Keycloak with a test realm + Jira Service Management (the long-term support lines of Jira 8.13 - 10.3), one Jira at a time:
+#   docker compose up -d keycloak jira813      (or jira820 / jira94 / jira912 / jira103)
 # Keycloak is reachable as http://kc.local:18180 both from Jira containers (extra_hosts) and from the host
 # (scripts map kc.local to 127.0.0.1 themselves; a browser needs --host-resolver-rules="MAP kc.local 127.0.0.1").
 name: kcsso
@@ -23,8 +23,8 @@ services:
       JVM_MINIMUM_MEMORY: 1024m
       JVM_MAXIMUM_MEMORY: 2048m
       ATL_TOMCAT_CONTEXTPATH: ""
-      # Jira 9 turns off plugin upload through UPM by default
-      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true"
+      # Jira 9 turns off plugin upload through UPM by default, Jira 10 also refuses jars Atlassian has not signed
+      JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true -Datlassian.upm.signature.check.disabled=true"
     extra_hosts: ["kc.local:host-gateway"]
     volumes: ["jira813:/var/atlassian/application-data/jira"]
     ports: ["${KCSSO_BIND:-127.0.0.1}:18013:8080"]
@@ -45,7 +45,25 @@ services:
     volumes: ["jira94:/var/atlassian/application-data/jira"]
     ports: ["${KCSSO_BIND:-127.0.0.1}:18094:8080"]
 
+  jira912:
+    image: atlassian/jira-servicemanagement:5.12.34
+    profiles: ["jira912"]
+    environment: *jiraenv
+    extra_hosts: ["kc.local:host-gateway"]
+    volumes: ["jira912:/var/atlassian/application-data/jira"]
+    ports: ["${KCSSO_BIND:-127.0.0.1}:18912:8080"]
+
+  jira103:
+    image: atlassian/jira-servicemanagement:10.3.28
+    profiles: ["jira103"]
+    environment: *jiraenv
+    extra_hosts: ["kc.local:host-gateway"]
+    volumes: ["jira103:/var/atlassian/application-data/jira"]
+    ports: ["${KCSSO_BIND:-127.0.0.1}:18103:8080"]
+
 volumes:
   jira813:
   jira820:
   jira94:
+  jira912:
+  jira103:

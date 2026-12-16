@@ -8,6 +8,8 @@ case $SERVICE in
   jira813) PORT=18013 ;;
   jira820) PORT=18020 ;;
   jira94) PORT=18094 ;;
+  jira912) PORT=18912 ;;
+  jira103) PORT=18103 ;;
   *) echo "unknown service: $SERVICE" >&2; exit 2 ;;
 esac
 BASE=http://localhost:$PORT

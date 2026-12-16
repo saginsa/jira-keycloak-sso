@@ -1,6 +1,6 @@
 name: Stand
 
-# The plugin in real Jira Service Management (8.13 / 8.20 / 9.4) with Keycloak: normal use, attacks, OWASP ZAP.
+# The plugin in real Jira Service Management (the long-term support lines 8.13 - 10.3) with Keycloak: normal use, attacks, OWASP ZAP.
 # Before every release (called from ci.yml with the jar to be released), weekly, by hand,
 # and on pull requests that change the stand itself.
 on:
@@ -55,6 +55,8 @@ jobs:
           - jira: jira820
           - jira: jira94
             zap: zap
+          - jira: jira912
+          - jira: jira103
     name: ${{ matrix.jira }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
