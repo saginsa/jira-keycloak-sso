@@ -49,6 +49,8 @@ for _ in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:18181/.well-know
 run attack python3 attack.py "$BASE"
 kill $EVIL
 run down python3 down.py "$BASE"
+# 1.0.8 and older do not work on Jira 10 at all, so there is nothing to update from
+case $SERVICE:$OLD in jira103:*-1.0.[0-8].jar) echo "skipped upgrade: no older version for this Jira"; OLD= ;; esac
 [ -z "$OLD" ] || run upgrade python3 upgrade.py "$BASE" "$OLD" "$JAR"
 [ "$ZAP" != zap ] || { run "ZAP scan" ./zap.sh "$BASE" && run "ZAP report" python3 zap_check.py zap-out/zap-report.json; }
 

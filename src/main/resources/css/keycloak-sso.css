@@ -2,3 +2,5 @@
 .kcsso-box { padding-top: 0; }
 /* JSM portal: next to the submit button. */
 .kcsso-portal { margin-left: 10px; }
+/* Jira 10: under the submit button, as wide as it is. */
+.aui-button.kcsso-wide { display: block; box-sizing: border-box; width: 100%; margin: 8px 0 0; text-align: center; }

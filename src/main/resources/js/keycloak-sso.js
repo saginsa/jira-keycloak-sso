@@ -57,6 +57,7 @@
     /*
      * Jira login form and login gadget: one more AUI button row at the end of the form, under "Log In"
      * (the same place and look as other SSO apps use). JSM portal form: a plain button next to its submit button.
+     * Jira 10 has one form for all three, with a submit button as wide as the form: a button of the same width under it.
      */
     function addButton(form) {
         if (form.querySelector('.buttons-container')) {
@@ -67,6 +68,10 @@
             buttons.appendChild(makeLink('aui-button'));
             row.appendChild(buttons);
             form.appendChild(row);
+            return;
+        }
+        if (form.querySelector('[data-testid="login-button"]')) {
+            form.appendChild(makeLink('aui-button kcsso-wide'));
             return;
         }
         var submit = form.querySelector('button[type="submit"], input[type="submit"]');
