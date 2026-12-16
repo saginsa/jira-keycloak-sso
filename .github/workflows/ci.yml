@@ -57,7 +57,7 @@ jobs:
   stand:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    uses: ./.github/workflows/stand.yml
+    uses: ./.github/workflows/stand.yml # zizmor: ignore[self-repository] same commit anyway; actionlint rejects $/
     with:
       jar-artifact: jar
 
