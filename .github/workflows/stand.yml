@@ -1,0 +1,90 @@
+name: Stand
+
+# The plugin in real Jira Service Management (8.13 / 8.20 / 9.4) with Keycloak: normal use, attacks, OWASP ZAP.
+# Before every release (called from ci.yml with the jar to be released), weekly, by hand,
+# and on pull requests that change the stand itself.
+on:
+  workflow_call:
+    inputs:
+      jar-artifact:
+        description: Artifact with the jar to check; empty to build it here
+        type: string
+        default: ""
+  workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * 1"
+  pull_request:
+    paths:
+      - "stand/**"
+      - ".github/workflows/stand.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  jar:
+    if: ${{ !inputs.jar-artifact }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: mvn -B -s build/settings.xml -DskipTests package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stand-jar
+          path: |
+            target/jira-keycloak-sso-*.jar
+            !target/*-tests.jar
+
+  check:
+    needs: jar
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - jira: jira813
+          - jira: jira820
+          - jira: jira94
+            zap: zap
+    name: ${{ matrix.jira }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.jar-artifact || 'stand-jar' }}
+          path: new
+      - name: Last release, for the update check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern '*.jar' --dir old
+      - name: Checks
+        env:
+          JIRA: ${{ matrix.jira }}
+          ZAP: ${{ matrix.zap }}
+        run: stand/ci.sh "$JIRA" "$(ls "$PWD"/new/*.jar)" "$(ls "$PWD"/old/*.jar)" "$ZAP"
+      - name: Logs
+        if: failure()
+        run: |
+          mkdir -p logs
+          docker logs kcsso-keycloak-1 > logs/keycloak.log 2>&1 || true
+          docker logs "kcsso-${{ matrix.jira }}-1" > logs/jira-console.log 2>&1 || true
+          docker cp "kcsso-${{ matrix.jira }}-1:/var/atlassian/application-data/jira/log/atlassian-jira.log" logs/ || true
+          cp stand/evil_idp.log logs/ || true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: logs-${{ matrix.jira }}
+          path: logs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.zap }}
+        with:
+          name: zap-report
+          path: stand/zap-out/zap-report.*
+          if-no-files-found: ignore

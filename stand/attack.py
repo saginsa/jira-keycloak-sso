@@ -92,7 +92,8 @@ configure()
 # open redirects: the return address must stay on this Jira
 payloads = ["//evil.example/", "/\\evil.example/", "/%2F%2Fevil.example/", "https://evil.example/",
             "\\\\evil.example", "/%5C%5Cevil.example", "javascript:alert(1)", "//evil.example@" + HOST + "/",
-            "/%09/evil.example", "/\t/evil.example", "%2F%2Fevil.example", "/..//evil.example"]
+            "/%09/evil.example", "/\t/evil.example", "%2F%2Fevil.example", "/..//evil.example",
+            "/.//evil.example", "/browse/..//evil.example", "///evil.example", "/;//evil.example", "/browse/%2e%2e//evil.example"]
 b, *_ = sign_in("/login.jsp", "alice")
 for p in payloads:
     for param in ("return", "page"):
@@ -103,7 +104,7 @@ for p in payloads:
         check("open redirect blocked (raw): return=%r" % p, not loc or same_site(loc), loc)
 
 # the same through a whole sign-in: start anonymous with a bad target, finish in Keycloak
-for p in ["//evil.example/", "https://evil.example/x"]:
+for p in ["//evil.example/", "https://evil.example/x", "/.//evil.example", "/browse/..//evil.example"]:
     b = Browser()
     code, url, page = b.go("/login.jsp?os_destination=" + urllib.parse.quote(p, safe=""))
     if url.startswith(ISSUER):
