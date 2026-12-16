@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import sys
 import threading
@@ -201,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    srv = ThreadingHTTPServer((os.environ.get("KCSSO_BIND", "127.0.0.1"), PORT), Handler)
     print("evil IdP on", ISSUER, flush=True)
     try:
         srv.serve_forever()

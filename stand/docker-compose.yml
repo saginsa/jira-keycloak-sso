@@ -14,7 +14,7 @@ services:
     volumes:
       - ./realm-test.json:/opt/keycloak/data/import/realm-test.json:ro
     ports:
-      - "127.0.0.1:18180:8080"
+      - "${KCSSO_BIND:-127.0.0.1}:18180:8080"
 
   jira813:
     image: atlassian/jira-servicemanagement:4.13.27
@@ -27,7 +27,7 @@ services:
       JVM_SUPPORT_RECOMMENDED_ARGS: "-Dupm.plugin.upload.enabled=true"
     extra_hosts: ["kc.local:host-gateway"]
     volumes: ["jira813:/var/atlassian/application-data/jira"]
-    ports: ["127.0.0.1:18013:8080"]
+    ports: ["${KCSSO_BIND:-127.0.0.1}:18013:8080"]
 
   jira820:
     image: atlassian/jira-servicemanagement:4.20.30
@@ -35,7 +35,7 @@ services:
     environment: *jiraenv
     extra_hosts: ["kc.local:host-gateway"]
     volumes: ["jira820:/var/atlassian/application-data/jira"]
-    ports: ["127.0.0.1:18020:8080"]
+    ports: ["${KCSSO_BIND:-127.0.0.1}:18020:8080"]
 
   jira94:
     image: atlassian/jira-servicemanagement:5.4.30
@@ -43,7 +43,7 @@ services:
     environment: *jiraenv
     extra_hosts: ["kc.local:host-gateway"]
     volumes: ["jira94:/var/atlassian/application-data/jira"]
-    ports: ["127.0.0.1:18094:8080"]
+    ports: ["${KCSSO_BIND:-127.0.0.1}:18094:8080"]
 
 volumes:
   jira813:

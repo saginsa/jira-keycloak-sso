@@ -9,6 +9,7 @@ PORT=${BASE##*:}
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT="$HERE/zap-out"
 mkdir -p "$OUT"
+chmod 777 "$OUT"   # ZAP writes the report as its own user
 TARGET="http://jira.stand:$PORT"
 
 # an admin session that has passed WebSudo, as one Cookie header
