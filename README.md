@@ -92,11 +92,11 @@ Settings are stored in the database and shared by all nodes. A sign-in in progre
 so the load balancer must use sticky sessions (Jira Data Center requires them anyway). The same holds for a portal logout
 waiting for the next login page to end the Keycloak session (kept on the node for 2 minutes).
 
-One limit: **a logout started in Keycloak may not reach Jira** on a cluster. Keycloak calls the back-channel address from
-its own server, without the user's cookies, so the load balancer gives the call to any node, and only the node that holds
-the session can end it. Signing in, and logging out of Jira or of the portal, are not affected.
+A logout started in Keycloak ends the Jira session on whichever node holds it. Keycloak calls the back-channel address
+from its own server, without the user's cookies, so the load balancer gives the call to any node; that node tells the
+others through Jira's own cluster messages, which takes a few seconds.
 
-The checks run on a single node.
+The stand checks this on two Jira 9.12 nodes behind a load balancer (`stand/cluster.py`).
 
 ## Build
 
@@ -140,7 +140,7 @@ python3 attack.py http://localhost:18013
 python3 zap_check.py zap-out/zap-report.json # fails on a High or Medium alert that is not explained there
 ```
 
-GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20, 9.4, 9.12 and 10.3 before every release, weekly
+GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20, 9.4, 9.12 and 10.3 and on a two-node 9.12 cluster before every release, weekly
 and on pull requests that change the stand; *Run workflow* starts it by hand.
 
 ## Security

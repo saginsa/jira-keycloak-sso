@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.0.9
 
 - **Jira 10.3.** The plugin did not work there: Jira 10 lets anonymous visitors only into the servlets and filters that
   say so, and the sign-in answered 401. They say so now. The sign-in button fits the new login form. Jira 9.12 needed
   no changes.
-- The stand checks run on five long-term support lines: 8.13, 8.20, 9.4, 9.12 and 10.3.
+- **Data Center: a logout started in Keycloak ends the Jira session on any node.** Keycloak's call reaches one node of
+  the cluster, often not the one that holds the session, and then the Jira session stayed open. The node now passes the
+  logout on to the others. Jira with one node works as before.
+- The stand checks run on five long-term support lines: 8.13, 8.20, 9.4, 9.12 and 10.3, and on a
+  cluster of two 9.12 nodes behind a load balancer.
 - The build now runs unit tests, SpotBugs with Find Security Bugs and linters;
   a release carries a signed build statement and the list of bundled libraries (see SECURITY.md).
 

@@ -1,6 +1,6 @@
 name: Stand
 
-# The plugin in real Jira Service Management (the long-term support lines 8.13 - 10.3) with Keycloak: normal use, attacks, OWASP ZAP.
+# The plugin in real Jira Service Management (the long-term support lines 8.13 - 10.3, and a two-node 9.12 cluster) with Keycloak: normal use, attacks, OWASP ZAP.
 # Before every release (called from ci.yml with the jar to be released), weekly, by hand,
 # and on pull requests that change the stand itself.
 on:
@@ -57,6 +57,7 @@ jobs:
             zap: zap
           - jira: jira912
           - jira: jira103
+          - jira: cluster
     name: ${{ matrix.jira }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,9 +80,10 @@ jobs:
         if: failure()
         run: |
           mkdir -p logs
-          docker logs kcsso-keycloak-1 > logs/keycloak.log 2>&1 || true
-          docker logs "kcsso-${{ matrix.jira }}-1" > logs/jira-console.log 2>&1 || true
-          docker cp "kcsso-${{ matrix.jira }}-1:/var/atlassian/application-data/jira/log/atlassian-jira.log" logs/ || true
+          for c in $(docker ps -a --format '{{.Names}}' | grep ^kcsso-); do
+            docker logs "$c" > "logs/$c.console.log" 2>&1 || true
+            docker cp "$c:/var/atlassian/application-data/jira/log/atlassian-jira.log" "logs/$c.log" || true
+          done
           cp stand/evil_idp.log logs/ || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

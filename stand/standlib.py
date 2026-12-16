@@ -137,3 +137,24 @@ def sign_in(path, user):
     return b, code, url, page, True
 
 
+KC = ISSUER.split("/realms/")[0]
+
+
+def kc(method, path, body=None):
+    """Keycloak admin API of the test realm."""
+    t = json.load(urllib.request.urlopen(urllib.request.Request(
+        KC + "/realms/master/protocol/openid-connect/token",
+        data=urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli",
+                                     "username": "admin", "password": "admin"}).encode())))["access_token"]
+    r = urllib.request.Request(KC + "/admin/realms/test" + path, method=method,
+                               data=json.dumps(body).encode() if body is not None else None,
+                               headers={"Authorization": "Bearer " + t, "Content-Type": "application/json"})
+    with urllib.request.urlopen(r) as x:
+        data = x.read()
+        return json.loads(data) if data else None
+
+
+def sessions_of(user):
+    """The user's Keycloak id and sessions."""
+    uid = kc("GET", "/users?exact=true&username=" + user)[0]["id"]
+    return uid, kc("GET", "/users/%s/sessions" % uid)
