@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- No change in how the plugin works. The build now runs unit tests, SpotBugs with Find Security Bugs and linters;
+  a release carries a signed build statement and the list of bundled libraries (see SECURITY.md).
+
 ## 1.0.8
 
 - **Back-channel logout ends the Jira session at any time, not only right after the sign-in.** The plugin kept weak

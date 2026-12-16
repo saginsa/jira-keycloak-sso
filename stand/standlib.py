@@ -7,7 +7,6 @@ import http.cookiejar
 import json
 import re
 import socket
-import sys
 import urllib.error
 import urllib.parse
 import urllib.request

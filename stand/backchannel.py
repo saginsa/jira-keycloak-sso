@@ -20,7 +20,7 @@ import urllib.request
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import *  # noqa: E402,F401,F403
+from standlib import BASE, ISSUER, Browser, check, configure, results, sign_in  # noqa: E402
 
 KC = ISSUER.split("/realms/")[0]
 SERVICE = {"18013": "jira813", "18020": "jira820", "18094": "jira94"}[BASE.rsplit(":", 1)[1]]
@@ -85,7 +85,12 @@ check("no token: 400", post("") == 400)
 check("garbage token: 400", post("not.a.token") == 400)
 check("unsigned token (alg none) with alice's sid: 400", post(b64({"alg": "none", "typ": "JWT"}) + "." + b64(claims) + ".") == 400)
 deep = '{"a":' * 50000 + "1" + "}" * 50000  # CVE-2025-53864: unbounded recursion in nimbus < 10.0.2
-raw = lambda s: base64.urlsafe_b64encode(s.encode()).rstrip(b"=").decode()
+
+
+def raw(s):
+    return base64.urlsafe_b64encode(s.encode()).rstrip(b"=").decode()
+
+
 check("deeply nested claims (CVE-2025-53864): 400, not a crash",
       post(b64({"alg": "RS256", "typ": "JWT"}) + "." + raw(deep) + "." + raw("sig")) == 400)
 check("deeply nested header: 400, not a crash", post(raw(deep) + "." + b64(claims) + "." + raw("sig")) == 400)

@@ -27,13 +27,13 @@ run() {
 python3 license.py > license-ci.txt || exit 1
 run containers docker compose up -d keycloak "$SERVICE" || exit 1
 run "Jira setup" python3 setup_jira.py "$BASE" license-ci.txt || exit 1
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   curl -sf -o /dev/null http://localhost:18180/realms/test/.well-known/openid-configuration && break
   sleep 3
 done
 
 # right after the setup wizard UPM may still refuse an upload
-install() { for i in 1 2 3 4 5; do ./install.sh "$BASE" "$1" && return 0; sleep 20; done; return 1; }
+install() { for _ in 1 2 3 4 5; do ./install.sh "$BASE" "$1" && return 0; sleep 20; done; return 1; }
 run "plugin install" install "$JAR" || exit 1
 
 run e2e python3 e2e.py "$BASE"
@@ -43,7 +43,7 @@ run headers python3 headers.py "$BASE"
 run backchannel python3 backchannel.py "$BASE"
 python3 evil_idp.py > evil_idp.log 2>&1 &
 EVIL=$!
-for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:18181/.well-known/openid-configuration && break; sleep 1; done
+for _ in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:18181/.well-known/openid-configuration && break; sleep 1; done
 run attack python3 attack.py "$BASE"
 kill $EVIL
 run down python3 down.py "$BASE"

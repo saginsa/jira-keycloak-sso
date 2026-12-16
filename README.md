@@ -90,7 +90,8 @@ waiting for the next login page to end the Keycloak session (kept on the node fo
 ## Build
 
 ```
-mvn -s build/settings.xml package          # JDK 11 or 17; the bytecode targets Java 8
+mvn -s build/settings.xml package          # with unit tests; JDK 17 (the bytecode targets Java 8)
+mvn -s build/settings.xml spotbugs:check   # after package; explained findings are in build/spotbugs-exclude.xml
 ```
 
 `build/mvn.sh` does the same and can go through a SOCKS proxy (`SOCKS=host:port build/mvn.sh`).

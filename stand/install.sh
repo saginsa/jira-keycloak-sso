@@ -8,7 +8,7 @@ curl -sS -o /dev/null -u admin:admin -X DELETE -H "X-Atlassian-Token: no-check" 
 CODE=$(curl -sS -o /dev/null -w "%{http_code}" -u admin:admin -H "X-Atlassian-Token: no-check" -F "plugin=@$JAR" "$BASE/rest/plugins/1.0/?token=$TOKEN")
 # Jira 9+: upload is off unless -Dupm.plugin.upload.enabled=true (see docker-compose.yml)
 [ "$CODE" = 202 ] || { echo "upload failed: HTTP $CODE" >&2; exit 1; }
-for i in $(seq 1 90); do
+for _ in $(seq 1 90); do
   OK=$(curl -sS -u admin:admin "$BASE/rest/plugins/1.0/io.github.saginsa.jira-keycloak-sso-key" -H "Accept: application/vnd.atl.plugins.plugin+json" \
     | python3 -c 'import json,sys
 try:
