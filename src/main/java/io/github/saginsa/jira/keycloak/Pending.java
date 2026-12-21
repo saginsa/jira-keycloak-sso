@@ -30,6 +30,7 @@ public final class Pending {
     /** Abandoned sign-ins are dropped above this number, so that the cookies never outgrow the request header. */
     private static final int MAX_COOKIES = 30;
     private static final Pattern STATE = Pattern.compile("^[A-Za-z0-9_-]{32}\\.[rn][A-Za-z0-9_-]*$");
+    private static final Pattern COOKIE_NAME = Pattern.compile("^" + COOKIE_PREFIX + "[A-Za-z0-9_-]{16}$");
     private static final Pattern SECRET = Pattern.compile("^[A-Za-z0-9_-]{43}$");
 
     /** Return paths too long for the state, state -> {path, time}. Only JDK types: the session outlives a plugin update. */
@@ -89,7 +90,7 @@ public final class Pending {
         Cookie[] cs = req.getCookies();
         if (cs != null) {
             for (Cookie c : cs) {
-                if (c.getName().startsWith(COOKIE_PREFIX)) {
+                if (COOKIE_NAME.matcher(c.getName()).matches()) {
                     names.add(c.getName());
                 }
             }

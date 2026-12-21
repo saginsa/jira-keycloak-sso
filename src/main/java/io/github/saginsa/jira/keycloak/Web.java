@@ -8,6 +8,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.regex.Pattern;
 
 /** Small helpers: texts, HTML escaping, cookies, simple decorated pages. */
 public final class Web {
@@ -16,6 +17,8 @@ public final class Web {
     public static final String COOKIE_SKIP = "kcsso_skip";
     /** Key of a background logout waiting for the next login page, see {@link LogoutHandoff}. */
     public static final String COOKIE_LOGOUT = "kcsso_logout";
+
+    private static final Pattern COOKIE_CHARS = Pattern.compile("[A-Za-z0-9_-]*");
 
     private Web() {
     }
@@ -78,9 +81,13 @@ public final class Web {
 
     /**
      * A cookie for {@code path} of this Jira. Written by hand: the servlet API of Jira 8 - 10 knows no SameSite. Lax is
-     * enough, the way back from Keycloak is an ordinary GET navigation. The value must need no quoting.
+     * enough, the way back from Keycloak is an ordinary GET navigation. Names and values are letters, digits, "-" and "_"
+     * only: nothing else can get into the header.
      */
     static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, String value, int maxAge, String path) {
+        if (!COOKIE_CHARS.matcher(name).matches() || !COOKIE_CHARS.matcher(value).matches()) {
+            throw new IllegalArgumentException("unexpected character in a cookie");
+        }
         String ctx = req.getContextPath() == null ? "" : req.getContextPath();
         boolean secure = req.isSecure() || Paths.baseUrl().startsWith("https:");
         resp.addHeader("Set-Cookie", name + "=" + (maxAge > 0 ? value : "")

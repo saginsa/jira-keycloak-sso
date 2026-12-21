@@ -7,6 +7,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class PendingTest {
@@ -80,6 +81,15 @@ public class PendingTest {
         start(state, "/");
         browser.cookies.entrySet().iterator().next().setValue("short");
         assertNull(take(state));
+    }
+
+    @Test
+    public void nothingButPlainCharactersGetsIntoTheCookieHeader() {
+        for (String[] c : new String[][] {{"a\r\nX", "1"}, {"a", "1\r\nX: y"}, {"a", "1; Domain=example.com"}, {"a=b", "1"}}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> Web.setCookie(browser.request(), browser.response(), c[0], c[1], 60, "/"));
+        }
+        assertTrue(browser.headers.isEmpty());
     }
 
     @Test
