@@ -77,7 +77,12 @@ public final class Pending {
     /** Where this sign-in was going: from the state or, for a long address, from the session. */
     public static String returnPath(HttpServletRequest req, String state) {
         HttpSession s = req.getSession(false);
-        String kept = s == null || state == null ? null : takeLongReturn(s, state);
+        String kept = null;
+        try {
+            kept = s == null || state == null ? null : takeLongReturn(s, state);
+        } catch (IllegalStateException ended) {
+            // another tab has just signed in and ended the session this request came with
+        }
         return kept == null ? State.returnPath(state) : Paths.safe(kept);
     }
 

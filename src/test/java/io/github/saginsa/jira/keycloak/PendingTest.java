@@ -84,6 +84,16 @@ public class PendingTest {
     }
 
     @Test
+    public void sessionEndedByAnotherTabDoesNotBreakTheSignIn() {
+        String state = State.create("/browse/A-1", false);
+        start(state, "/browse/A-1");
+        browser.session = new Fakes.Session("ended");
+        browser.session.ended = true;
+        assertNotNull(take(state));
+        assertEquals("/browse/A-1", Pending.returnPath(browser.request(), state));
+    }
+
+    @Test
     public void nothingButPlainCharactersGetsIntoTheCookieHeader() {
         for (String[] c : new String[][] {{"a\r\nX", "1"}, {"a", "1\r\nX: y"}, {"a", "1; Domain=example.com"}, {"a=b", "1"}}) {
             assertThrows(IllegalArgumentException.class,

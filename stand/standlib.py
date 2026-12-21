@@ -97,7 +97,9 @@ def open_tabs(b, urls, at_keycloak=None, limit=15):
         for _ in range(limit):
             hops = {i: pool.submit(Browser(b.ua, b.jar).one, at[i][1]) for i in todo}
             for i, f in hops.items():
-                code, hdrs, _, url = f.result()
+                code, hdrs, body, url = f.result()
+                if code >= 500:
+                    print("  tab %d: HTTP %d %s" % (i, code, re.findall(r"[\w.]+(?:Exception|Error)\b[^<\n]{0,150}", html.unescape(body))[:3]))
                 if code in (301, 302, 303, 307) and hdrs.get("Location"):
                     at[i] = (code, urllib.parse.urljoin(url, hdrs["Location"]))
                 else:
