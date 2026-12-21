@@ -4,12 +4,17 @@ import com.atlassian.jira.component.ComponentAccessor;
 import com.atlassian.jira.config.properties.APKeys;
 import com.atlassian.jira.config.properties.ApplicationProperties;
 
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Just enough of Jira and of the servlet container for unit tests; any other call fails the test. */
@@ -77,6 +82,51 @@ final class Fakes {
                     throw unexpected(m);
             }
         });
+    }
+
+    /** A browser: remembers the cookies of the answers and sends them back. No HTTP session unless one is given. */
+    static final class CookieJar {
+        final Map<String, String> cookies = new LinkedHashMap<>();
+        final List<String> headers = new ArrayList<>();
+        Session session;
+
+        HttpServletRequest request() {
+            return fake(HttpServletRequest.class, (m, a) -> {
+                switch (m) {
+                    case "getContextPath":
+                        return "/jira";
+                    case "isSecure":
+                        return false;
+                    case "getCookies":
+                        return cookies.isEmpty() ? null : cookies.entrySet().stream()
+                                .map(e -> new Cookie(e.getKey(), e.getValue())).toArray(Cookie[]::new);
+                    case "getSession":
+                        if (session == null && (Boolean) a[0]) {
+                            session = new Session("s");
+                        }
+                        return session == null ? null : session.wrapper();
+                    default:
+                        throw unexpected(m);
+                }
+            });
+        }
+
+        HttpServletResponse response() {
+            return fake(HttpServletResponse.class, (m, a) -> {
+                if (!"addHeader".equals(m) || !"Set-Cookie".equals(a[0])) {
+                    throw unexpected(m);
+                }
+                String h = (String) a[1];
+                headers.add(h);
+                String name = h.substring(0, h.indexOf('='));
+                if (h.contains("; Max-Age=0;")) {
+                    cookies.remove(name);
+                } else {
+                    cookies.put(name, h.substring(name.length() + 1, h.indexOf(';')));
+                }
+                return null;
+            });
+        }
     }
 
     /** One session of the container; {@link #wrapper()} is what Jira hands to a plugin, a new object each time. */

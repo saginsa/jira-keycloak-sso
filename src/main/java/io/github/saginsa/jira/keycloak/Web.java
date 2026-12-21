@@ -73,13 +73,21 @@ public final class Web {
     }
 
     public static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, String value, int maxAge) {
-        Cookie c = new Cookie(name, maxAge > 0 ? value : "");
-        String ctx = req.getContextPath();
-        c.setPath(ctx == null || ctx.isEmpty() ? "/" : ctx);
-        c.setMaxAge(maxAge);
-        c.setHttpOnly(true);
-        c.setSecure(req.isSecure() || Paths.baseUrl().startsWith("https:"));
-        resp.addCookie(c);
+        setCookie(req, resp, name, value, maxAge, "/");
+    }
+
+    /**
+     * A cookie for {@code path} of this Jira. Written by hand: the servlet API of Jira 8 - 10 knows no SameSite. Lax is
+     * enough, the way back from Keycloak is an ordinary GET navigation. The value must need no quoting.
+     */
+    static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, String value, int maxAge, String path) {
+        String ctx = req.getContextPath() == null ? "" : req.getContextPath();
+        boolean secure = req.isSecure() || Paths.baseUrl().startsWith("https:");
+        resp.addHeader("Set-Cookie", name + "=" + (maxAge > 0 ? value : "")
+                + "; Max-Age=" + Math.max(maxAge, 0)
+                + (maxAge > 0 ? "" : "; Expires=Thu, 01 Jan 1970 00:00:10 GMT")
+                + "; Path=" + ("/".equals(path) && !ctx.isEmpty() ? ctx : ctx + path)
+                + (secure ? "; Secure" : "") + "; HttpOnly; SameSite=Lax");
     }
 
     /** Text from a request or a token, made safe for one log line: no line breaks or control characters, at most 300 chars. */

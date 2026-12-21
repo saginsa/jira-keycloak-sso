@@ -36,6 +36,11 @@ public final class JiraLogin {
         return s != null && s.getAttribute(DefaultAuthenticator.LOGGED_IN_KEY) != null;
     }
 
+    /** Is this very user signed in already, in this session? */
+    public static boolean isLoggedInAs(ApplicationUser user) {
+        return user.equals(ComponentAccessor.getJiraAuthenticationContext().getLoggedInUser());
+    }
+
     /** @return true when the user is now logged in */
     public static boolean establish(HttpServletRequest req, HttpServletResponse resp, ApplicationUser user,
                                     boolean rememberMe) throws Exception {

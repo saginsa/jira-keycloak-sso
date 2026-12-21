@@ -102,9 +102,9 @@ Then switch to **Button** or **Automatic redirect**.
 
 ## Data Center
 
-Settings are stored in the database and shared by all nodes. A sign-in in progress is kept in the HTTP session,
-so the load balancer must use sticky sessions (Jira Data Center requires them anyway). The same holds for a portal logout
-waiting for the next login page to end the Keycloak session (kept on the node for 2 minutes).
+Settings are stored in the database and shared by all nodes. A sign-in in progress is kept in a cookie of the
+browser and may finish on any node. A portal logout waiting for the next login page to end the Keycloak session is kept on
+the node for 2 minutes, so the load balancer must use sticky sessions (Jira Data Center requires them anyway).
 
 A logout started in Keycloak ends the Jira session on whichever node holds it. Keycloak calls the back-channel address
 from its own server, without the user's cookies, so the load balancer gives the call to any node; that node tells the

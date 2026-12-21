@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.11
+
+- **Many tabs at once.** A browser without a Jira session that opened several tabs at the same moment (restored them in
+  the morning) signed in one of them, the others showed "HTTP 400" of the sign-in page. Each tab got a Jira session of its
+  own and the browser kept only the last one, together with the sign-in stored in it. A sign-in in progress now has its
+  own short-lived cookie (HttpOnly, only for the plugin's addresses) and needs no session. On Data Center it no longer
+  depends on sticky sessions either.
+- **Links to attachments with Cyrillic and other non-Latin names.** After the sign-in the browser got a redirect without an
+  address and showed an empty page; the same happened to searches with spaces or quotes in the address.
+- Two tabs that finish signing in one after another share one Jira session instead of replacing each other's.
+- The plugin's cookies have `SameSite=Lax`.
+- No more "Keycloak answers again" in the log after every start of the plugin.
+
 ## 1.0.10
 
 The settings page was compared with Atlassian's

@@ -27,17 +27,17 @@ public class CallbackServlet extends HttpServlet {
         String ctx = req.getContextPath();
         Settings s = SettingsStore.load();
         String state = req.getParameter("state");
-        Pending p = Pending.take(req.getSession(false), state);
-        String ret = p == null ? State.returnPath(state) : p.returnPath;
+        Pending p = Pending.take(req, resp, state);
+        String ret = Pending.returnPath(req, state);
         if (SettingsStore.emergencyDisabled() || !s.isConfigured()) {
             resp.sendRedirect(Paths.directLogin(ctx, ret));
             return;
         }
         if (p == null) {
-            // The sign-in was started in another session: an Office application that followed the redirects itself,
-            // a tab whose session was replaced by a sign-in in another tab, or it simply expired.
+            // The sign-in was started in another browser (an Office application that followed the redirects itself),
+            // this answer was already used, or the sign-in simply expired.
             if (JiraLogin.isLoggedIn(req)) {
-                resp.sendRedirect(ctx + ret);
+                resp.sendRedirect(Paths.location(ctx, ret));
                 return;
             }
             if (restart(req, resp, state, ret)) {
@@ -51,7 +51,7 @@ public class CallbackServlet extends HttpServlet {
             String desc = req.getParameter("error_description");
             log.info("Keycloak returned error {} ({})", Web.logSafe(error), Web.logSafe(desc));
             if (JiraLogin.isLoggedIn(req)) {
-                resp.sendRedirect(ctx + ret);
+                resp.sendRedirect(Paths.location(ctx, ret));
                 return;
             }
             // "authentication_expired": the Keycloak login page stayed open too long, or the user signed in in another tab.
@@ -112,7 +112,8 @@ public class CallbackServlet extends HttpServlet {
         }
         boolean ok;
         try {
-            ok = JiraLogin.establish(req, resp, user, s.rememberMe);
+            // Another tab may have signed the same user in meanwhile: a second sign-in would end the session its page uses.
+            ok = JiraLogin.isLoggedInAs(user) || JiraLogin.establish(req, resp, user, s.rememberMe);
         } catch (Exception e) {
             log.error("Could not establish a Jira session for " + Web.logSafe(username), e);
             Web.loginError(req, resp, ret, Web.t("kcsso.error.session"), 500);
@@ -129,7 +130,7 @@ public class CallbackServlet extends HttpServlet {
         Web.setCookie(req, resp, Web.COOKIE_SKIP, 0);
         Web.setCookie(req, resp, Web.COOKIE_DIRECT, 0);
         log.info("Keycloak sign-in: {}", user.getName());
-        resp.sendRedirect(ctx + ret);
+        resp.sendRedirect(Paths.location(ctx, ret));
     }
 
     /** Start the sign-in once more, unless this one was already a retry. Keycloak usually signs the user in silently. */

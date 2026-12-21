@@ -21,11 +21,6 @@
         <Bug pattern="URLCONNECTION_SSRF_FD"/>
         <Class name="io.github.saginsa.jira.keycloak.Oidc"/>
     </Match>
-    <!-- The flag is set whenever the request or Jira's base address is https; the cookies hold no secret. -->
-    <Match>
-        <Bug pattern="INSECURE_COOKIE"/>
-        <Class name="io.github.saginsa.jira.keycloak.Web"/>
-    </Match>
     <!-- PORTAL_LOGIN is anchored and has no nested repetition: linear time. -->
     <Match>
         <Bug pattern="REDOS"/>

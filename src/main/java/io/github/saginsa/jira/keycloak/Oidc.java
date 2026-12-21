@@ -116,7 +116,8 @@ public final class Oidc {
                 ok = false;
                 why = e.toString();
             }
-            if (ok != probeOk || !issuer.equals(probeIssuer)) {
+            boolean first = !issuer.equals(probeIssuer); // after a start or with a new address: nothing to compare with
+            if (first ? !ok : ok != probeOk) {
                 if (ok) {
                     PROBE_LOG.warn("Keycloak answers again, sign-in through Keycloak is back");
                 } else {

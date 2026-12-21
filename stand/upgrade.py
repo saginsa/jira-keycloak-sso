@@ -3,7 +3,7 @@
 
     python3 upgrade.py http://localhost:18094 old.jar new.jar
 
-A browser starts a sign-in on the old version (state kept in its Jira session), the plugin is updated,
+A browser starts a sign-in on the old version (1.0.10 and older keep it in the Jira session), the plugin is updated,
 then the same browser starts a sign-in again and finishes it. Before 1.0.3 the new version found the old
 version's object in the session and failed with HTTP 500 (ClassCastException) until the session ended.
 """
