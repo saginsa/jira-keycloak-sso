@@ -36,6 +36,7 @@ run() {
 [ -s license-ci.txt ] || python3 license.py > license-ci.txt || exit 1
 [ "$CHECKS" != zap ] || docker pull -q ghcr.io/zaproxy/zaproxy:stable > /dev/null 2>&1 &   # needed later, zap.sh retries
 
+# shellcheck disable=SC2329 # called by restore and snapshot
 mountpoint() { docker volume inspect -f '{{.Mountpoint}}' "kcsso_$1"; }
 # shellcheck disable=SC2329 # called by run
 restore() {
