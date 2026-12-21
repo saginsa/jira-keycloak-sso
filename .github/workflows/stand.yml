@@ -1,8 +1,8 @@
 name: Stand
 
 # The plugin in real Jira Service Management (the long-term support lines 8.13 - 10.3, and a two-node 9.12 cluster) with Keycloak: normal use, attacks, OWASP ZAP.
-# Before every release (called from ci.yml with the jar to be released), weekly, by hand,
-# and on pull requests that change the stand itself.
+# On pull requests that change the plugin or the stand, before every release (called from ci.yml with the jar to be
+# released), twice a week and by hand. ZAP takes the longest and is left out before a release: the pull request had it.
 on:
   workflow_call:
     inputs:
@@ -12,14 +12,28 @@ on:
         default: ""
   workflow_dispatch:
   schedule:
-    - cron: "23 2 * * 1"
+    - cron: "23 2 * * 1,4"
   pull_request:
     paths:
+      - "src/**"
+      - "pom.xml"
       - "stand/**"
+      - ".github/workflows/stand.yml"
+  # the kept Jiras of main are the ones all branches and tags may use
+  push:
+    branches: [main]
+    paths:
+      - "stand/ci.sh"
+      - "stand/setup_jira.py"
+      - "stand/docker-compose*.yml"
       - ".github/workflows/stand.yml"
 
 permissions:
   contents: read
+
+concurrency:
+  group: stand-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   jar:
@@ -50,14 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - jira: jira813
-          - jira: jira820
-          - jira: jira94
-            zap: zap
-          - jira: jira912
-          - jira: jira103
-          - jira: cluster
+        jira: ${{ fromJSON(github.ref_type == 'tag' && '["jira813","jira820","jira94","jira912","jira103","cluster"]' || '["jira813","jira820","jira94","jira912","jira103","cluster","zap"]') }}
     name: ${{ matrix.jira }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,11 +78,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --pattern '*.jar' --dir old
+      - name: Test license
+        run: python3 stand/license.py > stand/license-ci.txt
+      # a Jira that has passed the setup wizard, without the plugin: saves the wizard, not the checks
+      - name: Jira kept from an earlier run
+        id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: snapshot
+          key: stand-${{ matrix.jira == 'zap' && 'jira94' || matrix.jira }}-${{ hashFiles('stand/ci.sh', 'stand/setup_jira.py', 'stand/docker-compose*.yml', 'stand/license-ci.txt') }}
       - name: Checks
         env:
           JIRA: ${{ matrix.jira }}
-          ZAP: ${{ matrix.zap }}
-        run: stand/ci.sh "$JIRA" "$(ls "$PWD"/new/*.jar)" "$(ls "$PWD"/old/*.jar)" "$ZAP"
+          SNAPSHOT: ${{ github.workspace }}/snapshot
+        run: stand/ci.sh "$JIRA" "$(ls "$PWD"/new/*.jar)" "$(ls "$PWD"/old/*.jar)"
+      - name: Keep the Jira
+        if: ${{ !cancelled() && steps.kept.outputs.cache-hit != 'true' && github.ref_type != 'tag' && matrix.jira != 'zap' && hashFiles('snapshot/*') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: snapshot
+          key: ${{ steps.kept.outputs.cache-primary-key }}
       - name: Logs
         if: failure()
         run: |
@@ -91,7 +113,7 @@ jobs:
           name: logs-${{ matrix.jira }}
           path: logs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && matrix.zap }}
+        if: ${{ !cancelled() && matrix.jira == 'zap' }}
         with:
           name: zap-report
           path: stand/zap-out/zap-report.*
