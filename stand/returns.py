@@ -18,7 +18,7 @@ import urllib.parse
 import standlib
 
 standlib.BASE = sys.argv[1].rstrip("/")
-from standlib import BASE, ISSUER, Browser, check, configure, results  # noqa: E402
+from standlib import BASE, ISSUER, Browser, check, configure, open_tabs, results  # noqa: E402
 
 TARGET = "/secure/ViewProfile.jspa"
 
@@ -83,12 +83,12 @@ code, url, page = b.go("/plugins/servlet/keycloak/callback?" + urllib.parse.urle
 check("authentication_expired: started again silently, signed in, on the page", b.myself() == "alice" and path(url) == TARGET,
       (code, url, b.trail))
 
-# 5. Sign-in no longer in the session (expired / replaced by another tab), Keycloak session alive
+# 5. The sign-in is no longer known (expired), Keycloak session alive
 b = keycloak_only("alice")
 code, hdrs, body, u = b.one("/plugins/servlet/keycloak/login?return=" + urllib.parse.quote(TARGET))
 kc_url = hdrs["Location"]
-for c in list(b.jar):  # the Jira session is replaced, as when another tab signs in first
-    if c.name == "JSESSIONID":
+for c in list(b.jar):  # everything Jira knew about this sign-in is gone
+    if c.name == "JSESSIONID" or c.name.startswith("kcsso_go_"):
         b.jar.clear(c.domain, c.path, c.name)
 code, url, page = b.go(kc_url)
 check("lost sign-in: started again silently, signed in, on the page", b.myself() == "alice" and path(url) == TARGET,
@@ -102,6 +102,56 @@ for i in range(5):
     urls.append(hdrs["Location"])
 ends = [path(b.go(u)[1]) for u in urls]
 check("five tabs: each on its own page", ends == [TARGET + "?tab=%d" % i for i in range(5)], ends)
+
+# 6a. A browser restores its tabs in the morning: many tabs at the same moment, no Jira session or an anonymous one.
+# Every answer brings a new session and the browser keeps only the last one, here the one of another page: no tab has the
+# session its sign-in started in. The tabs come back together, and the first one to sign in ends the session the others
+# were sent with (1.0.10: one tab signed in, the rest HTTP 400).
+def another_page(b):
+    other = Browser()
+    other.one("/login.jsp?direct=1")
+    b.jar.set_cookie(next(c for c in other.jar if c.name == "JSESSIONID"))
+
+
+for what in ("no Jira session", "an anonymous Jira session"):
+    for n in (4, 12):
+        b = keycloak_only("alice")
+        if what != "no Jira session":
+            b.one("/login.jsp?direct=1")
+            for c in list(b.jar):
+                if c.name.startswith("kcsso_"):
+                    b.jar.clear(c.domain, c.path, c.name)
+        want = [TARGET + "?tab=%d" % i for i in range(n)]
+        got = open_tabs(b, ["/plugins/servlet/keycloak/login?return=" + urllib.parse.quote(p) for p in want], lambda b=b: another_page(b))
+        check("%d tabs at the same moment, %s: each on its own page" % (n, what),
+              [(c, path(u)) for c, u in got] == [(200, p) for p in want] and b.myself() == "alice",
+              [(c, path(u)[:60]) for c, u in got])
+check("no cookies of finished sign-ins left", not [c.name for c in b.jar if c.name.startswith("kcsso_go_")],
+      [c.name for c in b.jar])
+
+# 6b. Sign-ins that were never finished do not pile up
+b = Browser()
+for _ in range(40):
+    b.one("/plugins/servlet/keycloak/login?return=/")
+n = len([c for c in b.jar if c.name.startswith("kcsso_go_")])
+check("40 unfinished sign-ins: at most 30 cookies", 1 <= n <= 30, n)
+code, url, page = b.go("/plugins/servlet/keycloak/login?return=" + urllib.parse.quote(TARGET))
+code, url, page = b.keycloak_login(page, "alice")
+check("and the next sign-in works", b.myself() == "alice" and path(url) == TARGET, (code, url))
+
+# 6c. Addresses with Cyrillic letters, spaces and quotes (1.0.10: a redirect without Location, an empty page)
+for ret, want in (
+        ("/secure/attachment/1/Результаты проверки.pdf", "/secure/attachment/1/" + urllib.parse.quote("Результаты проверки.pdf")),
+        ('/issues/?jql=summary ~ "отпуск"', "/issues/?jql=summary%20~%20%22" + urllib.parse.quote("отпуск") + "%22"),
+        ("/issues/?jql=summary%20~%20%22a%22", "/issues/?jql=summary%20~%20%22a%22"),
+        ("/issues/?jql=" + "text%20" * 300, "/issues/?jql=" + "text%20" * 300)):
+    b = keycloak_only("alice")
+    start = "/plugins/servlet/keycloak/login?return=" + urllib.parse.quote(ret)
+    b.go(start)
+    ends = [path(u) for c, u in b.trail]
+    check("signing in, lands on %s" % ret[:50], want in ends and b.myself() == "alice", b.trail[-2:])
+    code, hdrs, body, u = b.one(start)
+    check("signed in already, goes to %s" % ret[:50], path(hdrs.get("Location") or "") == want, (code, hdrs.get("Location")))
 
 # 7. Full address in os_destination
 b = keycloak_only("alice")

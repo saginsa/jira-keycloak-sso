@@ -135,6 +135,17 @@ public class PathsTest {
     }
 
     @Test
+    public void locationIsAscii() {
+        assertEquals("/jira/secure/attachment/1/%D0%AF%201.pdf", Paths.location("/jira", "/secure/attachment/1/Я 1.pdf"));
+        assertEquals("/issues/?jql=a%20~%20%22b%22", Paths.location("", "/issues/?jql=a ~ \"b\""));
+        assertEquals("/%F0%9F%98%80", Paths.location("", "/\uD83D\uDE00"));
+        assertEquals("a broken escape", "/100%25/5%25", Paths.location("", "/100%/5%"));
+        for (String p : new String[] {"/", "/browse/ABC-1?a=1&b=2#c", "/issues/?jql=a%20%D1%8F+b", "/x?a[]=1"}) {
+            assertEquals(p, Paths.location("", p));
+        }
+    }
+
+    @Test
     public void stateCarriesTheReturnPath() {
         String state = State.create("/issues/?jql=text ~ \"я\"", false);
         assertEquals("/issues/?jql=text ~ \"я\"", State.returnPath(state));

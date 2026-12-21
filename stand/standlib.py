@@ -2,6 +2,7 @@
 """Shared helpers for the stand checks (e2e.py, attack.py): a browser with cookies and manual redirects,
 plugin configuration through its admin page, sign-in through the Keycloak login form.
 """
+import concurrent.futures
 import html
 import http.cookiejar
 import json
@@ -31,9 +32,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Browser:
-    def __init__(self, ua="kcsso-e2e"):
+    def __init__(self, ua="kcsso-e2e", jar=None):
         self.ua = ua
-        self.jar = http.cookiejar.CookieJar()
+        self.jar = http.cookiejar.CookieJar() if jar is None else jar
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
         self.trail = []
 
@@ -85,6 +86,30 @@ class Browser:
     def myself(self):
         code, _, body, _ = self.one("/rest/api/2/myself", headers={"Accept": "application/json"})
         return json.loads(body).get("name") if code == 200 else None
+
+
+def open_tabs(b, urls, at_keycloak=None, limit=15):
+    """All pages at the same moment in tabs of one browser: every redirect of all tabs goes out together.
+    at_keycloak: called when Jira has sent all of them to Keycloak. Returns [(status, final url)] in the order of urls."""
+    at = [(None, u) for u in urls]
+    todo = set(range(len(urls)))
+    with concurrent.futures.ThreadPoolExecutor(len(urls)) as pool:
+        for _ in range(limit):
+            hops = {i: pool.submit(Browser(b.ua, b.jar).one, at[i][1]) for i in todo}
+            for i, f in hops.items():
+                code, hdrs, body, url = f.result()
+                if code >= 500:
+                    print("  tab %d: HTTP %d %s" % (i, code, re.findall(r"[\w.]+(?:Exception|Error)\b[^<\n]{0,150}", html.unescape(body))[:3]))
+                if code in (301, 302, 303, 307) and hdrs.get("Location"):
+                    at[i] = (code, urllib.parse.urljoin(url, hdrs["Location"]))
+                else:
+                    at[i] = (code, url)
+                    todo.discard(i)
+            if not todo:
+                return at
+            if at_keycloak and all("/protocol/openid-connect/auth" in at[i][1] for i in todo):
+                at_keycloak()
+    raise RuntimeError("too many redirects: %s" % at)
 
 
 def standard_form(page):

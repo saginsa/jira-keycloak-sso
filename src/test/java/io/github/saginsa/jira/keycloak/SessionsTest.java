@@ -4,11 +4,10 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-/** Sessions known to the back-channel logout, and sign-ins on their way to Keycloak. */
+/** Sessions known to the back-channel logout. */
 public class SessionsTest {
 
     /** What the back-channel servlet does with the sid and sub of a logout token. */
@@ -75,30 +74,5 @@ public class SessionsTest {
         assertFalse(s.ended);
         node.receive(ClusterLogout.CHANNEL, Sessions.key("sid-remote", "remote"), "node2");
         assertTrue(s.ended);
-    }
-
-    @Test
-    public void signInIsTakenOnce() {
-        Fakes.Session s = new Fakes.Session("pending");
-        Pending.put(s.wrapper(), "state", new Pending("nonce", "verifier", "/browse/ABC-1"));
-        assertNull(Pending.take(s.wrapper(), "other"));
-        assertNull(Pending.take(s.wrapper(), null));
-        assertNull(Pending.take(null, "state"));
-        Pending p = Pending.take(s.wrapper(), "state");
-        assertEquals("nonce", p.nonce);
-        assertEquals("verifier", p.verifier);
-        assertEquals("/browse/ABC-1", p.returnPath);
-        assertNull("no second use", Pending.take(s.wrapper(), "state"));
-    }
-
-    @Test
-    public void onlyTheLastSignInsAreKept() {
-        Fakes.Session s = new Fakes.Session("many");
-        for (int i = 0; i < 31; i++) {
-            Pending.put(s.wrapper(), "s" + i, new Pending("n", "v", "/"));
-        }
-        assertNull(Pending.take(s.wrapper(), "s0"));
-        assertNotNull(Pending.take(s.wrapper(), "s1"));
-        assertNotNull(Pending.take(s.wrapper(), "s30"));
     }
 }

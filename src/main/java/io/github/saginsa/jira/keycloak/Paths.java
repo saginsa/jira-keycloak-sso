@@ -6,6 +6,7 @@ import com.atlassian.jira.config.properties.APKeys;
 import javax.servlet.http.HttpServletRequest;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -188,6 +189,27 @@ public final class Paths {
             return "/";
         }
         return p;
+    }
+
+    /**
+     * The address of a page for the Location header. A return path arrives decoded, and Tomcat silently drops a header
+     * with letters outside Latin-1: the user got an empty page instead of an attachment with a Cyrillic name.
+     * Escapes that are already there stay as they are.
+     */
+    public static String location(String ctx, String returnPath) {
+        StringBuilder sb = new StringBuilder(ctx);
+        byte[] bytes = returnPath.getBytes(StandardCharsets.UTF_8);
+        for (int i = 0; i < bytes.length; i++) {
+            char c = (char) (bytes[i] & 0xff);
+            boolean escape = c == '%' && i + 2 < bytes.length
+                    && Character.digit(bytes[i + 1], 16) >= 0 && Character.digit(bytes[i + 2], 16) >= 0;
+            if (c == '%' && !escape || c <= 0x20 || c >= 0x7f || "\"<>\\^`{|}".indexOf(c) >= 0) {
+                sb.append(String.format("%%%02X", (int) c));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     /** The standard login form for one visit (with the skip cookie), without remembering "direct" for 15 minutes. */

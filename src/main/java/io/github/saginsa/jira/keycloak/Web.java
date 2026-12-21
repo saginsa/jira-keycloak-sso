@@ -8,6 +8,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.regex.Pattern;
 
 /** Small helpers: texts, HTML escaping, cookies, simple decorated pages. */
 public final class Web {
@@ -16,6 +17,8 @@ public final class Web {
     public static final String COOKIE_SKIP = "kcsso_skip";
     /** Key of a background logout waiting for the next login page, see {@link LogoutHandoff}. */
     public static final String COOKIE_LOGOUT = "kcsso_logout";
+
+    private static final Pattern COOKIE_CHARS = Pattern.compile("[A-Za-z0-9_-]*");
 
     private Web() {
     }
@@ -73,13 +76,25 @@ public final class Web {
     }
 
     public static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, String value, int maxAge) {
-        Cookie c = new Cookie(name, maxAge > 0 ? value : "");
-        String ctx = req.getContextPath();
-        c.setPath(ctx == null || ctx.isEmpty() ? "/" : ctx);
-        c.setMaxAge(maxAge);
-        c.setHttpOnly(true);
-        c.setSecure(req.isSecure() || Paths.baseUrl().startsWith("https:"));
-        resp.addCookie(c);
+        setCookie(req, resp, name, value, maxAge, "/");
+    }
+
+    /**
+     * A cookie for {@code path} of this Jira. Written by hand: the servlet API of Jira 8 - 10 knows no SameSite. Lax is
+     * enough, the way back from Keycloak is an ordinary GET navigation. Names and values are letters, digits, "-" and "_"
+     * only: nothing else can get into the header.
+     */
+    static void setCookie(HttpServletRequest req, HttpServletResponse resp, String name, String value, int maxAge, String path) {
+        if (!COOKIE_CHARS.matcher(name).matches() || !COOKIE_CHARS.matcher(value).matches()) {
+            throw new IllegalArgumentException("unexpected character in a cookie");
+        }
+        String ctx = req.getContextPath() == null ? "" : req.getContextPath();
+        boolean secure = req.isSecure() || Paths.baseUrl().startsWith("https:");
+        resp.addHeader("Set-Cookie", name + "=" + (maxAge > 0 ? value : "")
+                + "; Max-Age=" + Math.max(maxAge, 0)
+                + (maxAge > 0 ? "" : "; Expires=Thu, 01 Jan 1970 00:00:10 GMT")
+                + "; Path=" + ("/".equals(path) && !ctx.isEmpty() ? ctx : ctx + path)
+                + (secure ? "; Secure" : "") + "; HttpOnly; SameSite=Lax");
     }
 
     /** Text from a request or a token, made safe for one log line: no line breaks or control characters, at most 300 chars. */

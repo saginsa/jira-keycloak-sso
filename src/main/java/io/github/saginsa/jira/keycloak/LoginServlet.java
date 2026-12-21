@@ -32,7 +32,7 @@ public class LoginServlet extends HttpServlet {
             return;
         }
         if (JiraLogin.isLoggedIn(req)) {
-            resp.sendRedirect(ctx + ret);
+            resp.sendRedirect(Paths.location(ctx, ret));
             return;
         }
         String rule = HeaderRules.match(s, req);
@@ -56,9 +56,7 @@ public class LoginServlet extends HttpServlet {
             return;
         }
         String state = State.create(ret, "1".equals(req.getParameter("retry")));
-        String nonce = Oidc.random(24);
-        String verifier = Oidc.random(48);
-        Pending.put(req.getSession(true), state, new Pending(nonce, verifier, ret));
-        resp.sendRedirect(Oidc.authorizationUrl(md, s, Paths.callbackUrl(), state, nonce, verifier));
+        Pending p = Pending.start(req, resp, state, ret);
+        resp.sendRedirect(Oidc.authorizationUrl(md, s, Paths.callbackUrl(), state, p.nonce, p.verifier));
     }
 }

@@ -21,9 +21,10 @@
         <Bug pattern="URLCONNECTION_SSRF_FD"/>
         <Class name="io.github.saginsa.jira.keycloak.Oidc"/>
     </Match>
-    <!-- The flag is set whenever the request or Jira's base address is https; the cookies hold no secret. -->
+    <!-- Web.setCookie refuses names and values with anything but letters, digits, "-" and "_" (PendingTest); the path is
+         the context path set by the server. -->
     <Match>
-        <Bug pattern="INSECURE_COOKIE"/>
+        <Bug pattern="HTTP_RESPONSE_SPLITTING,HRS_REQUEST_PARAMETER_TO_HTTP_HEADER,HRS_REQUEST_PARAMETER_TO_COOKIE"/>
         <Class name="io.github.saginsa.jira.keycloak.Web"/>
     </Match>
     <!-- PORTAL_LOGIN is anchored and has no nested repetition: linear time. -->

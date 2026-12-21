@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.Principal;
 
@@ -33,7 +34,16 @@ public final class JiraLogin {
             return true;
         }
         HttpSession s = req.getSession(false);
-        return s != null && s.getAttribute(DefaultAuthenticator.LOGGED_IN_KEY) != null;
+        try {
+            return s != null && s.getAttribute(DefaultAuthenticator.LOGGED_IN_KEY) != null;
+        } catch (IllegalStateException ended) {
+            return false; // by a sign-in in another tab, right now
+        }
+    }
+
+    /** Is this very user signed in already, in this session? */
+    public static boolean isLoggedInAs(ApplicationUser user) {
+        return user.equals(ComponentAccessor.getJiraAuthenticationContext().getLoggedInUser());
     }
 
     /** @return true when the user is now logged in */
@@ -43,7 +53,16 @@ public final class JiraLogin {
         Method m = find(a.getClass(), "authoriseUserAndEstablishSession",
                 HttpServletRequest.class, HttpServletResponse.class, Principal.class);
         m.setAccessible(true);
-        boolean ok = (Boolean) m.invoke(a, req, resp, user);
+        boolean ok;
+        try {
+            ok = (Boolean) m.invoke(a, req, resp, user);
+        } catch (InvocationTargetException e) {
+            if (!(e.getCause() instanceof IllegalStateException)) {
+                throw e;
+            }
+            // Another tab signed in with the same old session and ended it halfway through; now there is a new one.
+            ok = (Boolean) m.invoke(a, req, resp, user);
+        }
         if (!ok) {
             LoginReason.AUTHORISATION_FAILED.stampRequestResponse(req, resp);
             return false;
