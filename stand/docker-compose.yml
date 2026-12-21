@@ -62,6 +62,7 @@ services:
       POSTGRES_PASSWORD: jira
       POSTGRES_DB: jira
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes: ["db:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "jira", "-h", "127.0.0.1"]
       interval: 2s
@@ -84,6 +85,7 @@ services:
     ports: ["${KCSSO_BIND:-127.0.0.1}:18103:8080"]
 
 volumes:
+  db:
   jira813:
   jira820:
   jira94:

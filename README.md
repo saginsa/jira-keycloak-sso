@@ -155,8 +155,8 @@ python3 attack.py http://localhost:18013
 python3 zap_check.py zap-out/zap-report.json # fails on a High or Medium alert that is not explained there
 ```
 
-GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20, 9.4, 9.12 and 10.3 and on a two-node 9.12 cluster before every release, weekly
-and on pull requests that change the stand; *Run workflow* starts it by hand.
+GitHub Actions runs all of this (`stand/ci.sh`, workflow *Stand*) on Jira 8.13, 8.20, 9.4, 9.12 and 10.3 and on a two-node 9.12 cluster before every release, twice a week
+and on pull requests that change the plugin or the stand (ZAP is left out before a release: the pull request had it); *Run workflow* starts it by hand.
 
 ## Security
 

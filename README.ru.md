@@ -116,7 +116,7 @@ mvn -s build/settings.xml spotbugs:check   # после package; разобра�
 плагина OWASP ZAP.
 
 Всё это GitHub Actions запускает сам (`stand/ci.sh`, workflow *Stand*) на Jira 8.13, 8.20, 9.4, 9.12 и 10.3 и на кластере 9.12 из двух узлов: перед каждым выпуском,
-раз в неделю и в pull request'ах, которые меняют стенд; вручную — кнопкой *Run workflow*.
+два раза в неделю и в pull request'ах, которые меняют плагин или стенд (перед выпуском — без ZAP, он уже был в pull request); вручную — кнопкой *Run workflow*.
 
 ## Безопасность
 

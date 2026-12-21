@@ -35,11 +35,11 @@ storage for secrets, and a key kept next to the data would protect nothing. Keep
   workflows. GitHub Actions and the linters are pinned by hash. OpenSSF Scorecard checks the repository itself weekly.
 - Every push: CodeQL (security-extended queries) on the Java, JavaScript and workflow code; Dependabot watches the
   bundled library (nimbus-jose-jwt) and the GitHub Actions used.
-- Before a release and weekly, in GitHub Actions (nothing is released if it fails): `stand/e2e.py` (normal use) and
+- On pull requests that change the plugin, before a release (nothing is released if it fails) and twice a week, in GitHub Actions: `stand/e2e.py` (normal use) and
   `stand/attack.py` (attacks) on the docker stand with Jira 8.13, 8.20, 9.4, 9.12 and 10.3
   (`e2e.py` and `cluster.py` also on a two-node cluster). `attack.py` uses `stand/evil_idp.py`, a forged identity provider, to check that unsigned, wrongly
   signed, foreign, expired or replayed ID tokens sign nobody in; it also tries open redirects through the return
   address, header injection, login CSRF with someone else's callback, code reuse, session fixation, XSS on the error
   page and access to the settings page without the right permission or XSRF token.
-- In the same run: OWASP ZAP scan of the plugin's pages (`stand/zap.sh`); a High or Medium alert that is not explained
+- In the same runs except the one before a release: OWASP ZAP scan of the plugin's pages (`stand/zap.sh`); a High or Medium alert that is not explained
   in `stand/zap_check.py` fails it.

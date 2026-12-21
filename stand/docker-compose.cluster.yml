@@ -3,6 +3,9 @@
 #   export COMPOSE_FILE=docker-compose.yml:docker-compose.cluster.yml
 #   docker compose up -d keycloak node1 lb      (then the setup wizard and the plugin, then node2)
 services:
+  db:
+    volumes: ["clusterdb:/var/lib/postgresql/data"]
+
   # a new volume belongs to root, Jira runs as 2001
   shared-owner:
     image: postgres:15-alpine
@@ -43,4 +46,5 @@ services:
     ports: ["${KCSSO_BIND:-127.0.0.1}:18200:8080"]
 
 volumes:
+  clusterdb:
   shared:

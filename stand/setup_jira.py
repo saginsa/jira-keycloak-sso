@@ -144,6 +144,9 @@ def api(method, path, body=None):
 
 
 print("myself:", api("GET", "/rest/api/2/myself")[0])
+if api("GET", "/rest/api/2/user?username=bob")[0] == 200:  # the last user created below
+    print("set up already")
+    sys.exit()
 for name, full, groups in [("alice", "Alice Agent", ["jira-servicedesk-users"]),
                            ("carol", "Carol Disabled", ["jira-servicedesk-users"]),
                            ("eve", "Eve Contractor", ["jira-servicedesk-users"])]:

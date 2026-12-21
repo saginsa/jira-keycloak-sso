@@ -36,7 +36,7 @@ jobs:
     parameters:
       context: kcsso
       maxScanDurationInMins: 15
-      threadPerHost: 1
+      threadPerHost: 4
     policyDefinition:
       defaultStrength: medium
       defaultThreshold: medium
